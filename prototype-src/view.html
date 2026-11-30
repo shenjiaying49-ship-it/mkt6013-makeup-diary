@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的妆容日记 · 交互草图</title>
+<style>
+:root{
+  color-scheme:light;
+  --paper:#f8efe4;--ink:#34241f;--muted:#775a4e;--clay:#a3412e;--clay-dark:#883320;
+  --edge:#ddc5b1;--cream:#fff6ea;--frame:#f2dfcc;--serif:"Songti SC",STSong,"Noto Serif CJK SC",serif;
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{
+  margin:0; min-width:280px; min-height:100vh; color:var(--ink); background:#d7c4b5;
+  display:flex; justify-content:center; align-items:flex-start;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid #8c3525;outline-offset:3px}
+button:disabled{cursor:default}
+button:not(:disabled):active{filter:brightness(.94)}
+.phone{
+  background:radial-gradient(ellipse at 48% 27%,#fff6eb 0%,var(--paper) 68%);
+  width:100%;max-width:448px;min-height:calc(100svh - 32px);margin:16px 0;
+  padding:0 24px 24px;border-radius:28px;box-shadow:0 10px 48px #54322421,0 1px 2px #54322424;
+}
+.header{height:57px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);gap:14px}
+.header-title{font-weight:680;font-size:17px;letter-spacing:.10em}
+.counter{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.screen{animation:appear .22s ease-out}
+@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+h1{font-family:var(--serif);font-weight:800;font-size:clamp(29px,8vw,39px);margin:17px 0 7px;line-height:1.18;letter-spacing:.035em}
+p{margin:0}
+.intro{font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+.doll-stage{
+  position:relative;isolation:isolate;overflow:hidden;border-radius:15px;
+  background:linear-gradient(180deg,#f7ecdf 0%,#f8e9d8 72%,#eed3bd 100%);
+}
+.doll-stage::before{
+  content:"";position:absolute;z-index:-1;left:7%;right:7%;bottom:15%;top:10%;border-radius:50% 50% 1% 1%/53% 53% 2% 2%;
+  background:linear-gradient(155deg,#c16b52,#ad5843 83%);box-shadow:inset 0 0 34px #8038231c;
+}
+.doll-stage::after{
+  content:"";position:absolute;z-index:-1;bottom:7%;left:16%;right:16%;height:6%;
+  border-radius:50%;background:#674a34;filter:blur(11px);opacity:.21;pointer-events:none;
+}
+.home-stage{height:clamp(290px,49vh,455px);margin:6px 0 16px}
+.studio-stage{height:clamp(240px,34vh,325px);margin:10px 0 0}
+.studio-stage::before{background:linear-gradient(157deg,#ecceae,#e6be9e);left:3%;right:3%;top:4%;bottom:12%}
+.studio-stage::after{bottom:5%;left:21%;right:21%}
+.model-dock{position:absolute;inset:0;display:grid;place-items:center}
+.model-dock canvas{display:block;width:100%;height:100%;outline-offset:-4px}
+.studio-stage canvas{touch-action:none;cursor:grab}
+.studio-stage canvas:active{cursor:grabbing}
+.stage-fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.loading{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);padding:5px 9px;border-radius:7px;background:#fff1e2;color:var(--muted);font-size:11px;white-space:nowrap;pointer-events:none}
+.notice{padding:9px 0 0;font-size:12px;line-height:1.45;color:var(--clay-dark)}
+.profile-options{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.profile{
+  min-height:48px;border-radius:13px;border:1px solid var(--edge);background:#f7e7d7;
+  color:var(--ink);display:flex;align-items:center;justify-content:center;gap:10px;
+  font-weight:650;letter-spacing:.07em;
+}
+.profile[aria-pressed="true"]{border-color:var(--clay);background:#f1d7c4;color:var(--clay-dark);box-shadow:inset 0 0 0 .5px var(--clay)}
+.head-symbol{display:inline-block;position:relative;width:21px;height:19px;border-radius:48%;background:currentColor;opacity:.48}
+.head-symbol::after{content:"";position:absolute;left:38%;width:24%;bottom:-4px;height:6px;border-radius:2px;background:currentColor}
+.head-symbol.oval{width:17px;height:21px}
+.sample-row{min-height:28px;display:flex;align-items:center;gap:7px;margin:0 0 11px}
+.text-button{border:0;padding:5px 1px;background:none;color:var(--muted);font-size:12px;text-underline-offset:3px;text-decoration:underline;white-space:nowrap}
+.sample-status{font-size:11px;color:var(--muted);line-height:1.35;min-width:0}
+.sample-status.error{color:#a12e24}
+.sample-thumb{width:26px;height:26px;border-radius:50%;object-fit:cover}
+.primary,.secondary{
+  border-radius:13px;min-height:48px;display:flex;align-items:center;justify-content:center;width:100%;
+  border:1px solid transparent;padding:10px 12px;font-weight:660;letter-spacing:.04em;
+}
+.primary{background:var(--clay);color:#fff8ee;box-shadow:inset 0 1px #cb7e69a0}
+.primary:hover{background:var(--clay-dark)}
+.secondary{border-color:#c59a81;background:transparent;color:var(--ink)}
+.secondary:hover{background:#edd6c430}
+.actions{display:grid;gap:9px}
+.rotate-row{display:flex;align-items:center;justify-content:center;position:relative;height:30px;margin:0 0 6px;color:var(--muted);font-size:12px;letter-spacing:.06em}
+.drag-arrows{color:var(--clay);font-size:16px;margin:0 9px}
+.reset-view{position:absolute;right:1px;font-size:11px;min-height:32px;padding:4px 8px;border:0;background:none;color:var(--muted)}
+.tools{margin:1px 0 9px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.tool{
+  min-width:65px;min-height:37px;border-radius:20px;background:#eedbc9;border:1px solid #e3c8b2;
+  padding:5px 12px;color:var(--ink);font-size:13px;font-weight:650;
+}
+.tool[aria-pressed="true"]{color:#fff7ee;background:var(--clay);border-color:var(--clay)}
+.applied{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10.5px;line-height:1.3;min-height:23px;padding-left:4px}
+.applied .dot{width:12px;height:12px}
+.dot{display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--shade);box-shadow:inset 0 0 0 1px #401e1022;flex:none}
+.studio-tip{padding:8px 2px 13px;color:var(--muted);font-size:12px;line-height:1.55}
+.product-sheet{
+  margin:0 0 10px;padding:7px 12px 9px;border:1px solid #e1c4ab;background:#f4e2d1;border-radius:14px;
+  animation:sheet-in .29s cubic-bezier(.22,.8,.22,1);
+}
+@keyframes sheet-in{from{opacity:0;transform:translateY(9px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.sheet-row{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.product-title{font-size:13px;font-weight:680}
+.close-sheet{background:none;border:0;width:31px;height:31px;line-height:1;color:var(--muted);font-size:23px;padding:0;flex:none;border-radius:50%}
+.close-sheet:hover{background:#e6c7aa}
+.case-wrap{padding:8px 0 2px}
+.case-wrap.is-open{padding-top:59px}
+.compact{
+  margin:0 auto;position:relative;width:min(100%,316px);height:78px;perspective:900px;border-radius:12px;
+}
+.compact.hidden-colors .pan-button{visibility:hidden}
+.case-base{
+  position:absolute;inset:0;border-radius:12px;background:linear-gradient(135deg,#664137,#5c2b22 64%,#713b2d);
+  box-shadow:inset 0 0 0 1px #dd9d7420,0 4px 0 #682d24,0 6px 8px #61382742;
+  border:1px solid #4d2c23;padding:6px 7px 7px;
+}
+.pans{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:4px;height:100%}
+.pan{
+  min-width:0;border:1px solid #45261736;border-radius:6px;background:var(--shade);
+  background-image:linear-gradient(150deg,#fff1d51f,#270c1312);
+  box-shadow:inset 0 1px 2px #fff7e058,inset 0 -1px 3px #26100933;
+}
+.pan-button{
+  display:grid;place-items:center;color:#fff9ec;padding:0 1px;line-height:1.02;
+  font-weight:730;font-size:clamp(7px,1.95vw,10px);letter-spacing:-.025em;
+  outline:1px solid #f4ddbb80;outline-offset:-3px;text-shadow:0 1px 3px #2b170cb0;z-index:2;
+}
+.pan-button:hover,.pan-button[aria-pressed="true"]{outline:2px solid #fff2d2;outline-offset:-3px}
+.case-lid{
+  all:unset;box-sizing:border-box;position:absolute;z-index:3;inset:-1px 0 0;cursor:pointer;
+  border-radius:12px;transform-origin:center 2px;transform-style:preserve-3d;
+  transition:transform .42s cubic-bezier(.18,.77,.24,1);
+}
+.case-wrap.is-open .case-lid{transform:rotateX(128deg)}
+.lid-front,.lid-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px}
+.lid-front{
+  display:grid;place-content:center;text-align:center;border:1px solid #8c4a37;
+  background:
+    radial-gradient(ellipse at 73% 3%,#dc8c63b0,transparent 64%),
+    linear-gradient(148deg,#b96d53,#8a3c2f 80%);
+  color:#ffe9d0;box-shadow:inset 0 0 0 2px #ecc39540,0 4px 5px #5a211a48;
+}
+.lid-front::before{content:"";position:absolute;inset:5px;border:1px solid #f6ca9a60;border-radius:8px}
+.lid-front b{font-family:Georgia,serif;font-size:13px;font-weight:500;letter-spacing:.23em}
+.lid-front small{font-size:10px;line-height:1.7;color:#ffdbc0;letter-spacing:.035em}
+.lid-back{
+  transform:rotateX(180deg);background:linear-gradient(130deg,#e6c1a2,#b28670);
+  border:6px solid #964f3c;box-shadow:inset 0 0 0 1px #734536;border-radius:9px;
+}
+.lid-back::after{content:"";position:absolute;inset:3px;border-radius:4px;background:linear-gradient(138deg,#fff4db57,transparent 40%,#eed0af73)}
+.sheet-note{margin-top:7px;font-size:11px;text-align:center;color:var(--muted);min-height:15px}
+.lip-case-wrap{display:flex;justify-content:center;align-items:center;gap:16px;min-height:85px}
+.lip-case-wrap.is-open{min-height:107px}
+.lip-toggle{
+  width:53px;height:73px;position:relative;padding:0;background:none;border:0;text-align:center;flex:none;
+}
+.lip-body{position:absolute;bottom:0;left:9px;width:35px;height:42px;border:1px solid #3c2929;border-radius:5px 5px 7px 7px;background:linear-gradient(90deg,#322927,#57423c 42%,#332421);box-shadow:0 3px 6px #442a272b}
+.lip-bullet{position:absolute;bottom:39px;left:14px;width:25px;height:28px;border-radius:49% 49% 4px 4px/38% 40% 4px 4px;transform:rotate(-3deg);background:linear-gradient(90deg,#a9574a,var(--shade,#c97c6e),#ab5b50);box-shadow:inset 0 0 0 1px #72412515}
+.lip-cap{
+  position:absolute;top:0;bottom:16px;left:7px;width:39px;border-radius:6px;background:linear-gradient(100deg,#171819,#3d3636 40%,#211c1e);
+  color:#f9ddc9;border:1px solid #3d2928;display:grid;place-items:center;box-shadow:0 3px 4px #37242133;
+  font-family:Georgia,serif;font-size:9px;letter-spacing:.12em;transform-origin:bottom left;transition:transform .35s ease;
+}
+.lip-case-wrap.is-open .lip-cap{transform:translate(-33px,-11px) rotate(-19deg)}
+.lip-options{display:flex;gap:7px;flex-wrap:wrap}
+.lip-option{display:grid;justify-items:center;gap:4px;min-width:46px;padding:6px 5px;border:1px solid var(--edge);border-radius:7px;background:#fff1e2;font-size:11px;font-weight:600;color:var(--ink)}
+.lip-option[aria-pressed="true"]{border-color:var(--clay)}
+.lip-option:disabled{opacity:.56}
+.result-card{
+  margin:19px 0 17px;padding:13px;background:#fff1df;border-radius:17px;position:relative;
+  box-shadow:0 5px 13px #5636242a;border:1px solid #fff8ec;
+}
+.result-card::before{content:"";position:absolute;inset:5px;border:1px dashed #dfbd9b;border-radius:13px;pointer-events:none}
+.portrait{height:clamp(222px,40vh,352px);border-radius:11px;overflow:hidden}
+.portrait::before{left:0;right:0;top:12%;bottom:0;background:linear-gradient(154deg,#c7775c,#ad5644)}
+.portrait::after{bottom:2%}
+.portrait img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.result-label{font-family:var(--serif);font-weight:750;font-size:19px;margin:14px 3px 7px;display:flex;gap:11px;align-items:center;line-height:1.25}
+.result-label::after{content:"";height:1px;background:var(--edge);flex:1}
+.used-list{display:grid;gap:8px;list-style:none;margin:0 3px 8px;padding:0}
+.used-list li{display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.38}
+.empty{color:var(--muted);font-size:12px;padding:1px 3px 5px}
+.finish-status{color:var(--muted);font-size:11px;min-height:14px;margin:6px 0 0;text-align:center}
+@media(max-width:480px){
+  body{background:var(--paper)}
+  .phone{width:100%;max-width:none;min-height:100svh;margin:0;padding:0 19px 16px;border-radius:0;box-shadow:none}
+}
+@media(max-width:352px){
+  .phone{padding-inline:14px}
+  .tool{min-width:58px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
+}
+</style>
+</head>
+<body>
+<main class="phone" aria-label="我的妆容日记">
+  <header class="header">
+    <span class="header-title">妆容日记</span>
+    <span class="counter" id="step-counter">1 / 3</span>
+  </header>
+  <section id="screen-home" class="screen" aria-labelledby="home-heading">
+    <h1 id="home-heading" tabindex="-1">生成我的娃娃</h1>
+    <p class="intro">选一个喜欢的娃娃脸，开始上妆。</p>
+    <div class="doll-stage home-stage" id="home-stage">
+      <img class="stage-fallback" alt="娃娃脸预览" src="__DOLL_PNG__">
+      <div class="model-dock" id="home-model"></div>
+      <span class="loading" role="status" id="home-loading">娃娃准备中…</span>
+    </div>
+    <div class="profile-options" role="group" aria-label="娃娃脸型">
+      <button class="profile" data-profile="round" aria-pressed="true"><i class="head-symbol" aria-hidden="true"></i>柔圆</button>
+      <button class="profile" data-profile="oval" aria-pressed="false"><i class="head-symbol oval" aria-hidden="true"></i>鹅蛋</button>
+    </div>
+    <div class="sample-row">
+      <input id="sample-input" type="file" accept="image/*" hidden>
+      <button class="text-button" id="choose-file">选本地样照</button>
+      <img class="sample-thumb" id="sample-thumb" alt="样照缩略图" hidden>
+      <span class="sample-status" id="sample-status" role="status"></span>
+    </div>
+    <button class="primary" id="go-studio">进入妆容台</button>
+  </section>
+  <section id="screen-studio" class="screen" aria-labelledby="studio-heading" hidden>
+    <h1 id="studio-heading" tabindex="-1">我的妆容台</h1>
+    <div class="doll-stage studio-stage" id="studio-stage">
+      <img class="stage-fallback" alt="娃娃脸预览" src="__DOLL_PNG__">
+      <div class="model-dock" id="studio-model"></div>
+      <span class="loading" role="status" id="studio-loading">娃娃准备中…</span>
+    </div>
+    <div class="rotate-row">
+      <span class="drag-arrows" aria-hidden="true">←</span>左右拖动<span class="drag-arrows" aria-hidden="true">→</span>
+      <button class="reset-view" id="reset-view">回正</button>
+    </div>
+    <div class="tools" aria-label="选择彩妆">
+      <button class="tool" id="tool-eyes" aria-controls="product-sheet" aria-pressed="false">眼影</button>
+      <button class="tool" id="tool-lips" aria-controls="product-sheet" aria-pressed="false">口红</button>
+      <span class="applied" aria-live="polite" id="applied-caption"></span>
+    </div>
+    <p class="studio-tip" id="studio-tip">点一个彩妆，打开盖子再选色。</p>
+    <section class="product-sheet" id="product-sheet" aria-labelledby="product-title" hidden>
+      <div class="sheet-row">
+        <h2 class="product-title" id="product-title" style="margin:0"></h2>
+        <button type="button" class="close-sheet" id="close-product" aria-label="收起彩妆盒">×</button>
+      </div>
+      <div class="case-wrap" id="eyes-case">
+        <div class="compact hidden-colors" id="fox-compact">
+          <div class="case-base" id="eye-swatches" inert aria-label="赤狐盘色格">
+            <div class="pans">
+              <span class="pan" style="--shade:#ead0aa"></span><span class="pan" style="--shade:#ddae87"></span>
+              <span class="pan" style="--shade:#d79366"></span><span class="pan" style="--shade:#a9573e"></span>
+              <span class="pan" style="--shade:#bf7567"></span><span class="pan" style="--shade:#704a3c"></span>
+              <span class="pan" style="--shade:#d9b383"></span><span class="pan" style="--shade:#a5714b"></span>
+              <button class="pan pan-button" style="--shade:#996148" data-shade="fur" aria-label="眼影 FUR" aria-pressed="false">FUR</button>
+              <span class="pan" style="--shade:#8f5347"></span>
+              <button class="pan pan-button" style="--shade:#c75b32" data-shade="tail" aria-label="眼影 FOX TAIL" aria-pressed="false">FOX<br>TAIL</button>
+              <span class="pan" style="--shade:#794638"></span>
+            </div>
+          </div>
+          <button class="case-lid" id="case-lid" aria-controls="eye-swatches" aria-expanded="false" aria-label="打开赤狐眼影盘">
+            <span class="lid-front" aria-hidden="true"><b>RED FOX</b><small>点开盘盖</small></span>
+            <span class="lid-back" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+      <div class="lip-case-wrap" id="lips-case" hidden>
+        <button class="lip-toggle" aria-label="打开口红盖" aria-expanded="false" aria-controls="lip-swatches" id="lip-toggle">
+          <span class="lip-bullet" id="lip-bullet" aria-hidden="true"></span>
+          <span class="lip-body" aria-hidden="true"></span>
+          <span class="lip-cap" aria-hidden="true">P D</span>
+        </button>
+        <div class="lip-options" id="lip-swatches" hidden>
+          <button class="lip-option" data-shade="lip701" aria-label="口红 701" aria-pressed="false"><i class="dot" style="--shade:#d58479" aria-hidden="true"></i>701</button>
+          <button class="lip-option" data-shade="lip703" aria-label="口红 703" aria-pressed="false"><i class="dot" style="--shade:#a8463d" aria-hidden="true"></i>703</button>
+          <button class="lip-option" aria-label="口红 702，未解锁" disabled><i class="dot" style="--shade:#c46a55" aria-hidden="true"></i>702</button>
+        </div>
+      </div>
+      <p class="sheet-note" id="sheet-note">点一下盒盖</p>
+    </section>
+    <button class="primary" id="save-look">保存妆容</button>
+  </section>
+  <section id="screen-finish" class="screen" aria-labelledby="finish-heading" hidden>
+    <h1 id="finish-heading" tabindex="-1">今天的妆容</h1>
+    <div class="result-card">
+      <div class="doll-stage portrait">
+        <img alt="保存的娃娃妆容" id="result-img" src="__DOLL_PNG__">
+      </div>
+      <h2 class="result-label">用到的彩妆</h2>
+      <ul class="used-list" id="used-list"></ul>
+      <p class="empty" id="empty-look" hidden>这次没有使用彩妆。</p>
+    </div>
+    <div class="actions">
+      <button class="primary" id="download-look">下载妆容卡</button>
+      <button class="secondary" id="return-studio">返回妆容台</button>
+    </div>
+    <p role="status" class="finish-status" id="finish-status"></p>
+  </section>
+  <p class="notice" id="model-notice" role="status" hidden></p>
+</main>
+<script id="doll-data" type="application/octet-stream">__DOLL_GLB__</script>
+<script>__APP_BUNDLE__</script>
+</body>
+</html>
