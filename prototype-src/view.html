@@ -92,8 +92,10 @@ p{margin:0}
   padding:5px 12px;color:var(--ink);font-size:13px;font-weight:650;
 }
 .tool[aria-pressed="true"]{color:#fff7ee;background:var(--clay);border-color:var(--clay)}
-.applied{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:10.5px;line-height:1.3;min-height:23px;padding-left:4px}
-.applied .dot{width:12px;height:12px}
+.applied{display:flex;gap:6px;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.applied:not(:empty){margin-bottom:9px}
+.applied li{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;background:#fff5e9;border:1px solid #e8ceba;border-radius:7px;color:#654437;font-size:11px;line-height:1.4}
+.applied .dot{width:12px;height:12px;border-radius:3px}
 .dot{display:inline-block;width:18px;height:18px;border-radius:5px;background:var(--shade);box-shadow:inset 0 0 0 1px #401e1022;flex:none}
 .studio-tip{padding:8px 2px 13px;color:var(--muted);font-size:12px;line-height:1.55}
 .product-sheet{
@@ -105,69 +107,31 @@ p{margin:0}
 .product-title{font-size:13px;font-weight:680}
 .close-sheet{background:none;border:0;width:31px;height:31px;line-height:1;color:var(--muted);font-size:23px;padding:0;flex:none;border-radius:50%}
 .close-sheet:hover{background:#e6c7aa}
-.case-wrap{padding:8px 0 2px}
-.case-wrap.is-open{padding-top:59px}
-.compact{
-  margin:0 auto;position:relative;width:min(100%,316px);height:78px;perspective:900px;border-radius:12px;
+.product-stage{
+  margin:3px 0 7px;position:relative;height:170px;border-radius:9px;overflow:hidden;
+  background:radial-gradient(ellipse at 45% 18%,#fff6eb,#ecd3bc 95%);
 }
-.compact.hidden-colors .pan-button{visibility:hidden}
-.case-base{
-  position:absolute;inset:0;border-radius:12px;background:linear-gradient(135deg,#664137,#5c2b22 64%,#713b2d);
-  box-shadow:inset 0 0 0 1px #dd9d7420,0 4px 0 #682d24,0 6px 8px #61382742;
-  border:1px solid #4d2c23;padding:6px 7px 7px;
+.product-stage canvas{display:block;width:100%;height:100%;cursor:pointer}
+.product-stage-fallback{height:52px}
+.product-status{
+  position:absolute;inset:0;display:grid;place-items:center;padding:8px;
+  font-size:11px;color:var(--muted);text-align:center;pointer-events:none;
 }
-.pans{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:4px;height:100%}
-.pan{
-  min-width:0;border:1px solid #45261736;border-radius:6px;background:var(--shade);
-  background-image:linear-gradient(150deg,#fff1d51f,#270c1312);
-  box-shadow:inset 0 1px 2px #fff7e058,inset 0 -1px 3px #26100933;
+.package-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
+.package-toggle{
+  color:var(--clay-dark);border:1px solid #cc9d83;border-radius:8px;background:#fff5e9;
+  min-height:36px;padding:5px 9px;font-size:11px;font-weight:650;flex:none;
 }
-.pan-button{
-  display:grid;place-items:center;color:#fff9ec;padding:0 1px;line-height:1.02;
-  font-weight:730;font-size:clamp(7px,1.95vw,10px);letter-spacing:-.025em;
-  outline:1px solid #f4ddbb80;outline-offset:-3px;text-shadow:0 1px 3px #2b170cb0;z-index:2;
+.swatches{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.shade-option{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 7px;min-height:36px;
+  border:1px solid #dfc3ad;border-radius:7px;background:#fff5e9;color:var(--ink);
+  font-size:11px;font-weight:640;
 }
-.pan-button:hover,.pan-button[aria-pressed="true"]{outline:2px solid #fff2d2;outline-offset:-3px}
-.case-lid{
-  all:unset;box-sizing:border-box;position:absolute;z-index:3;inset:-1px 0 0;cursor:pointer;
-  border-radius:12px;transform-origin:center 2px;transform-style:preserve-3d;
-  transition:transform .42s cubic-bezier(.18,.77,.24,1);
-}
-.case-wrap.is-open .case-lid{transform:rotateX(128deg)}
-.lid-front,.lid-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px}
-.lid-front{
-  display:grid;place-content:center;text-align:center;border:1px solid #8c4a37;
-  background:
-    radial-gradient(ellipse at 73% 3%,#dc8c63b0,transparent 64%),
-    linear-gradient(148deg,#b96d53,#8a3c2f 80%);
-  color:#ffe9d0;box-shadow:inset 0 0 0 2px #ecc39540,0 4px 5px #5a211a48;
-}
-.lid-front::before{content:"";position:absolute;inset:5px;border:1px solid #f6ca9a60;border-radius:8px}
-.lid-front b{font-family:Georgia,serif;font-size:13px;font-weight:500;letter-spacing:.23em}
-.lid-front small{font-size:10px;line-height:1.7;color:#ffdbc0;letter-spacing:.035em}
-.lid-back{
-  transform:rotateX(180deg);background:linear-gradient(130deg,#e6c1a2,#b28670);
-  border:6px solid #964f3c;box-shadow:inset 0 0 0 1px #734536;border-radius:9px;
-}
-.lid-back::after{content:"";position:absolute;inset:3px;border-radius:4px;background:linear-gradient(138deg,#fff4db57,transparent 40%,#eed0af73)}
-.sheet-note{margin-top:7px;font-size:11px;text-align:center;color:var(--muted);min-height:15px}
-.lip-case-wrap{display:flex;justify-content:center;align-items:center;gap:16px;min-height:85px}
-.lip-case-wrap.is-open{min-height:107px}
-.lip-toggle{
-  width:53px;height:73px;position:relative;padding:0;background:none;border:0;text-align:center;flex:none;
-}
-.lip-body{position:absolute;bottom:0;left:9px;width:35px;height:42px;border:1px solid #3c2929;border-radius:5px 5px 7px 7px;background:linear-gradient(90deg,#322927,#57423c 42%,#332421);box-shadow:0 3px 6px #442a272b}
-.lip-bullet{position:absolute;bottom:39px;left:14px;width:25px;height:28px;border-radius:49% 49% 4px 4px/38% 40% 4px 4px;transform:rotate(-3deg);background:linear-gradient(90deg,#a9574a,var(--shade,#c97c6e),#ab5b50);box-shadow:inset 0 0 0 1px #72412515}
-.lip-cap{
-  position:absolute;top:0;bottom:16px;left:7px;width:39px;border-radius:6px;background:linear-gradient(100deg,#171819,#3d3636 40%,#211c1e);
-  color:#f9ddc9;border:1px solid #3d2928;display:grid;place-items:center;box-shadow:0 3px 4px #37242133;
-  font-family:Georgia,serif;font-size:9px;letter-spacing:.12em;transform-origin:bottom left;transition:transform .35s ease;
-}
-.lip-case-wrap.is-open .lip-cap{transform:translate(-33px,-11px) rotate(-19deg)}
-.lip-options{display:flex;gap:7px;flex-wrap:wrap}
-.lip-option{display:grid;justify-items:center;gap:4px;min-width:46px;padding:6px 5px;border:1px solid var(--edge);border-radius:7px;background:#fff1e2;font-size:11px;font-weight:600;color:var(--ink)}
-.lip-option[aria-pressed="true"]{border-color:var(--clay)}
-.lip-option:disabled{opacity:.56}
+.shade-option .dot{width:14px;height:14px;border-radius:4px}
+.shade-option[aria-pressed="true"]{border-color:var(--clay);background:#f7dcca;box-shadow:inset 0 0 0 1px #a3412e45}
+.shade-option:disabled{color:#785d51;background:#f4e8db}
+.shade-option:disabled .dot{opacity:.65}
 .result-card{
   margin:19px 0 17px;padding:13px;background:#fff1df;border-radius:17px;position:relative;
   box-shadow:0 5px 13px #5636242a;border:1px solid #fff8ec;
@@ -236,47 +200,29 @@ p{margin:0}
     <div class="tools" aria-label="选择彩妆">
       <button class="tool" id="tool-eyes" aria-controls="product-sheet" aria-pressed="false">眼影</button>
       <button class="tool" id="tool-lips" aria-controls="product-sheet" aria-pressed="false">口红</button>
-      <span class="applied" aria-live="polite" id="applied-caption"></span>
     </div>
+    <ul class="applied" id="applied-shades" aria-label="当前妆容色号" aria-live="polite"></ul>
     <p class="studio-tip" id="studio-tip">点一个彩妆，打开盖子再选色。</p>
     <section class="product-sheet" id="product-sheet" aria-labelledby="product-title" hidden>
       <div class="sheet-row">
         <h2 class="product-title" id="product-title" style="margin:0"></h2>
         <button type="button" class="close-sheet" id="close-product" aria-label="收起彩妆盒">×</button>
       </div>
-      <div class="case-wrap" id="eyes-case">
-        <div class="compact hidden-colors" id="fox-compact">
-          <div class="case-base" id="eye-swatches" inert aria-label="赤狐盘色格">
-            <div class="pans">
-              <span class="pan" style="--shade:#ead0aa"></span><span class="pan" style="--shade:#ddae87"></span>
-              <span class="pan" style="--shade:#d79366"></span><span class="pan" style="--shade:#a9573e"></span>
-              <span class="pan" style="--shade:#bf7567"></span><span class="pan" style="--shade:#704a3c"></span>
-              <span class="pan" style="--shade:#d9b383"></span><span class="pan" style="--shade:#a5714b"></span>
-              <button class="pan pan-button" style="--shade:#996148" data-shade="fur" aria-label="眼影 FUR" aria-pressed="false">FUR</button>
-              <span class="pan" style="--shade:#8f5347"></span>
-              <button class="pan pan-button" style="--shade:#c75b32" data-shade="tail" aria-label="眼影 FOX TAIL" aria-pressed="false">FOX<br>TAIL</button>
-              <span class="pan" style="--shade:#794638"></span>
-            </div>
-          </div>
-          <button class="case-lid" id="case-lid" aria-controls="eye-swatches" aria-expanded="false" aria-label="打开赤狐眼影盘">
-            <span class="lid-front" aria-hidden="true"><b>RED FOX</b><small>点开盘盖</small></span>
-            <span class="lid-back" aria-hidden="true"></span>
-          </button>
+      <div class="product-stage" id="product-model">
+        <span class="product-status" id="product-render-status" role="status">3D 彩妆准备中…</span>
+      </div>
+      <div class="package-actions">
+        <button type="button" class="package-toggle" id="package-toggle" aria-expanded="false">开盖</button>
+        <div class="swatches" id="eye-swatches" role="group" aria-label="赤狐眼影色号" hidden>
+          <button class="shade-option" data-shade="fur" aria-label="眼影 FUR" aria-pressed="false"><i class="dot" aria-hidden="true"></i>FUR</button>
+          <button class="shade-option" data-shade="tail" aria-label="眼影 FOX TAIL" aria-pressed="false"><i class="dot" aria-hidden="true"></i>FOX TAIL</button>
+        </div>
+        <div class="swatches" id="lip-swatches" role="group" aria-label="仿生膜口红色号" hidden>
+          <button class="shade-option" data-shade="lip701" aria-label="口红 701" aria-pressed="false"><i class="dot" aria-hidden="true"></i>701</button>
+          <button class="shade-option" data-shade="lip703" aria-label="口红 703" aria-pressed="false"><i class="dot" aria-hidden="true"></i>703</button>
+          <button class="shade-option" aria-label="口红 702，未解锁" disabled>702 未解锁</button>
         </div>
       </div>
-      <div class="lip-case-wrap" id="lips-case" hidden>
-        <button class="lip-toggle" aria-label="打开口红盖" aria-expanded="false" aria-controls="lip-swatches" id="lip-toggle">
-          <span class="lip-bullet" id="lip-bullet" aria-hidden="true"></span>
-          <span class="lip-body" aria-hidden="true"></span>
-          <span class="lip-cap" aria-hidden="true">P D</span>
-        </button>
-        <div class="lip-options" id="lip-swatches" hidden>
-          <button class="lip-option" data-shade="lip701" aria-label="口红 701" aria-pressed="false"><i class="dot" style="--shade:#d58479" aria-hidden="true"></i>701</button>
-          <button class="lip-option" data-shade="lip703" aria-label="口红 703" aria-pressed="false"><i class="dot" style="--shade:#a8463d" aria-hidden="true"></i>703</button>
-          <button class="lip-option" aria-label="口红 702，未解锁" disabled><i class="dot" style="--shade:#c46a55" aria-hidden="true"></i>702</button>
-        </div>
-      </div>
-      <p class="sheet-note" id="sheet-note">点一下盒盖</p>
     </section>
     <button class="primary" id="save-look">保存妆容</button>
   </section>
@@ -299,6 +245,7 @@ p{margin:0}
   <p class="notice" id="model-notice" role="status" hidden></p>
 </main>
 <script id="doll-data" type="application/octet-stream">__DOLL_GLB__</script>
+<script id="product-data" type="application/octet-stream">__PRODUCT_GLB__</script>
 <script>__APP_BUNDLE__</script>
 </body>
 </html>

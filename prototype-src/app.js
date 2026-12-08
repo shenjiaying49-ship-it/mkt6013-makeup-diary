@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadEmbeddedModel, ProductView } from './product-view.js';
 
 const byId = (id) => document.getElementById(id);
 const fallback = byId('doll-preview').textContent.trim();
@@ -13,7 +13,10 @@ const shades = {
   lip701: { slot: 'lips', series: '仿生膜精华口红', label: '701', color: '#d58479' },
   lip703: { slot: 'lips', series: '仿生膜精华口红', label: '703', color: '#a8463d' },
 };
-const productTitle = { eyes: '完美日记 · 赤狐眼影盘', lips: '完美日记 · 仿生膜精华口红' };
+const products = {
+  eyes: { title: '赤狐眼影盘', open: '打开赤狐盘', close: '合上赤狐盘' },
+  lips: { title: '仿生膜精华口红', open: '拔下口红盖', close: '盖上口红' },
+};
 
 class DollView {
   constructor() {
@@ -65,33 +68,26 @@ class DollView {
     this.scene.add(light);
   }
 
-  load() {
-    const base64 = byId('doll-data').textContent.trim();
-    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-    return new Promise((resolve, reject) => {
-      new GLTFLoader().parse(bytes.buffer, '', ({ scene }) => {
-        scene.traverse((object) => {
-          if (!object.isMesh) return;
-          const assigned = Array.isArray(object.material) ? object.material : [object.material];
-          for (const material of assigned) {
-            if (material.name === 'Makeup_Eyes') this.materials.eyes.add(material);
-            if (material.name === 'Makeup_Lips') this.materials.lips.add(material);
-          }
-        });
-        if (!this.materials.eyes.size || !this.materials.lips.size) {
-          reject(new Error('Doll model is missing editable makeup materials.'));
-          return;
-        }
-        this.model = scene;
-        this.rig.add(scene);
-        const bounds = new THREE.Box3().setFromObject(scene);
-        const size = bounds.getSize(new THREE.Vector3());
-        this.modelBounds = { width: size.x, height: size.y, centerY: bounds.getCenter(new THREE.Vector3()).y };
-        this.canvas.dataset.assetVersion = 'vinyl-v2';
-        this.resize();
-        resolve();
-      }, reject);
+  async load() {
+    const { scene, parser } = await loadEmbeddedModel(byId('doll-data'));
+    scene.traverse((object) => {
+      if (!object.isMesh) return;
+      const assigned = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of assigned) {
+        if (material.name === 'Makeup_Eyes') this.materials.eyes.add(material);
+        if (material.name === 'Makeup_Lips') this.materials.lips.add(material);
+      }
     });
+    if (!this.materials.eyes.size || !this.materials.lips.size) {
+      throw new Error('Doll model is missing editable makeup materials.');
+    }
+    this.model = scene;
+    this.rig.add(scene);
+    const bounds = new THREE.Box3().setFromObject(scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    this.modelBounds = { width: size.x, height: size.y, centerY: bounds.getCenter(new THREE.Vector3()).y };
+    this.canvas.dataset.assetVersion = parser.json.asset.extras?.makeupAssetVersion ?? 'vinyl';
+    this.resize();
   }
 
   mount(dock, rotatable) {
@@ -196,14 +192,18 @@ const app = {
   profile: 'round',
   product: null,
   lidOpen: false,
+  canApply: false,
   makeup: { eyes: null, lips: null },
-  recent: null,
   portrait: fallback,
 };
 const viewSlots = { home: byId('home-model'), studio: byId('studio-model') };
 const steps = { home: 1, studio: 2, finish: 3 };
 const toolButtons = { eyes: byId('tool-eyes'), lips: byId('tool-lips') };
+const swatches = { eyes: byId('eye-swatches'), lips: byId('lip-swatches') };
+const packageToggle = byId('package-toggle');
 let doll = null;
+let productView = null;
+let loadingProducts = null;
 
 function goTo(next) {
   const goingFrom = app.screen;
@@ -222,19 +222,48 @@ function updateToolButtons() {
   for (const [slot, button] of Object.entries(toolButtons)) button.setAttribute('aria-pressed', String(slot === app.product));
 }
 
-function updateLid() {
-  const openEyes = app.product === 'eyes' && app.lidOpen;
-  const openLips = app.product === 'lips' && app.lidOpen;
-  byId('eyes-case').classList.toggle('is-open', openEyes);
-  byId('lips-case').classList.toggle('is-open', openLips);
-  byId('fox-compact').classList.toggle('hidden-colors', !openEyes);
-  byId('eye-swatches').inert = !openEyes;
-  byId('lip-swatches').hidden = !openLips;
-  byId('case-lid').setAttribute('aria-expanded', String(openEyes));
-  byId('case-lid').setAttribute('aria-label', openEyes ? '合上赤狐眼影盘' : '打开赤狐眼影盘');
-  byId('lip-toggle').setAttribute('aria-expanded', String(openLips));
-  byId('lip-toggle').setAttribute('aria-label', openLips ? '合上口红盖' : '打开口红盖');
-  byId('sheet-note').textContent = app.lidOpen ? '点颜色上妆 · 草图色样' : '点一下盒盖';
+function showSwatches(visible) {
+  app.canApply = visible;
+  for (const [kind, group] of Object.entries(swatches)) group.hidden = !visible || kind !== app.product;
+  packageToggle.setAttribute('aria-expanded', String(visible));
+}
+
+function togglePackage() {
+  const product = products[app.product];
+  if (!product) return;
+  app.lidOpen = !app.lidOpen;
+  packageToggle.textContent = app.lidOpen ? product.close : product.open;
+  if (!app.lidOpen) showSwatches(false);
+  if (productView) {
+    productView.animate(app.lidOpen, () => showSwatches(app.lidOpen));
+  } else {
+    showSwatches(app.lidOpen);
+  }
+}
+
+async function loadProducts() {
+  const dock = byId('product-model');
+  const status = byId('product-render-status');
+  let view;
+  try {
+    view = new ProductView(dock);
+    await view.load(byId('product-data'));
+    if (app.makeup.lips) view.setLipColor(shades[app.makeup.lips].color);
+    if (app.product) view.show(app.product, app.lidOpen);
+    view.canvas.addEventListener('click', (event) => {
+      const hit = view.pick(event);
+      if (!hit) return;
+      if (!app.lidOpen || hit.lid) togglePackage();
+      else if (hit.shade) changeShade(hit.shade);
+    });
+    productView = view;
+    status.hidden = true;
+  } catch (error) {
+    view?.dispose();
+    status.textContent = '3D 彩妆预览暂不可用，可继续开盖选色。';
+    dock.classList.add('product-stage-fallback');
+    console.warn('Product preview fallback:', error.message);
+  }
 }
 
 function closeProduct(restoreFocus = false) {
@@ -244,7 +273,8 @@ function closeProduct(restoreFocus = false) {
   byId('product-sheet').hidden = true;
   byId('studio-tip').hidden = false;
   updateToolButtons();
-  updateLid();
+  productView?.hide();
+  showSwatches(false);
   if (restoreFocus && previous) toolButtons[previous].focus();
 }
 
@@ -255,13 +285,15 @@ function chooseProduct(kind) {
   }
   app.product = kind;
   app.lidOpen = false;
-  byId('product-title').textContent = productTitle[kind];
-  byId('eyes-case').hidden = kind !== 'eyes';
-  byId('lips-case').hidden = kind !== 'lips';
+  byId('product-title').textContent = '完美日记 · ' + products[kind].title;
+  packageToggle.textContent = products[kind].open;
+  packageToggle.setAttribute('aria-controls', swatches[kind].id);
   byId('studio-tip').hidden = true;
   byId('product-sheet').hidden = false;
   updateToolButtons();
-  updateLid();
+  showSwatches(false);
+  if (productView) productView.show(kind, false);
+  else loadingProducts ??= loadProducts();
 }
 
 function shadeDot(hex) {
@@ -274,15 +306,13 @@ function shadeDot(hex) {
 
 function changeShade(key) {
   const shade = shades[key];
-  if (!shade || shade.slot !== app.product || !app.lidOpen) return;
+  if (!shade || shade.slot !== app.product || !app.canApply) return;
   app.makeup[shade.slot] = key;
-  app.recent = key;
   doll?.setColor(shade.slot, shade.color);
-  if (shade.slot === 'lips') byId('lip-bullet').style.setProperty('--shade', shade.color);
-  const caption = byId('applied-caption');
-  caption.replaceChildren(shadeDot(shade.color), document.createTextNode(shade.series + ' · ' + shade.label));
+  if (shade.slot === 'lips') productView?.setLipColor(shade.color);
+  renderShadeList(byId('applied-shades'));
   for (const button of document.querySelectorAll('[data-shade]')) {
-    button.setAttribute('aria-pressed', String(Object.values(app.makeup).includes(button.dataset.shade)));
+    button.setAttribute('aria-pressed', String(app.makeup[shades[button.dataset.shade].slot] === button.dataset.shade));
   }
 }
 
@@ -290,16 +320,20 @@ function chosenShades() {
   return [app.makeup.eyes, app.makeup.lips].filter(Boolean).map((key) => shades[key]);
 }
 
-function finish() {
-  app.portrait = doll?.portrait() || fallback;
-  byId('result-img').src = app.portrait;
-  const list = byId('used-list');
+function renderShadeList(list) {
   list.replaceChildren();
   for (const shade of chosenShades()) {
     const row = document.createElement('li');
     row.append(shadeDot(shade.color), document.createTextNode(shade.series + ' · ' + shade.label));
     list.append(row);
   }
+}
+
+function finish() {
+  app.portrait = doll?.portrait() || fallback;
+  byId('result-img').src = app.portrait;
+  const list = byId('used-list');
+  renderShadeList(list);
   byId('empty-look').hidden = list.childElementCount > 0;
   byId('finish-status').textContent = '';
   closeProduct();
@@ -426,9 +460,9 @@ byId('reset-view').addEventListener('click', () => doll?.setYaw(0));
 byId('tool-eyes').addEventListener('click', () => chooseProduct('eyes'));
 byId('tool-lips').addEventListener('click', () => chooseProduct('lips'));
 byId('close-product').addEventListener('click', () => closeProduct(true));
-byId('case-lid').addEventListener('click', () => { app.lidOpen = !app.lidOpen; updateLid(); });
-byId('lip-toggle').addEventListener('click', () => { app.lidOpen = !app.lidOpen; updateLid(); });
+packageToggle.addEventListener('click', togglePackage);
 document.querySelectorAll('[data-shade]').forEach((button) => {
+  button.style.setProperty('--shade', shades[button.dataset.shade].color);
   button.addEventListener('click', () => changeShade(button.dataset.shade));
 });
 document.addEventListener('keydown', (event) => {

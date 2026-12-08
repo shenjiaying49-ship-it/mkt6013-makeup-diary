@@ -1,14 +1,14 @@
 # ARCHITECTURE｜自有代码原型
 
-SDD v0.2 · [产品需求与分工](PRD.md) · [界面与 3D 设计](DESIGN.md)
+SDD v0.3 · [产品需求与分工](PRD.md) · [界面与 3D 设计](DESIGN.md)
 
-使用 **Codex 直接编写项目代码**。现有单文件 HTML 是界面和 3D 样机，源码见 [prototype-src](../prototype-src)。它已加载新版面部模型、执行手动换妆并生成本地 PNG。以下 Node.js 接口、SQLite、推荐与订单联动是下一阶段实施合同。
+使用 **Codex 直接编写项目代码**。现有单文件 HTML 可打开两件彩妆模型、手动换妆并生成本地 PNG，源码见 [prototype-src](../prototype-src)。以下 Node.js 接口、SQLite、推荐与订单联动是下一阶段实施合同。
 
 浏览器继续使用 Three.js 和现有三屏。业务逻辑放在 Node.js 服务，使用 SQLite 存模拟订单和妆容。课堂可在一台机器本地运行，渲染与手动换色在浏览器完成。
 
 ## 3D 换妆到搭配的调用关系
 
-1. 浏览器加载 vinyl-v2 GLB，保留对 Makeup_Eyes 和 Makeup_Lips 两组材质的引用。左右拖动只改变模型朝向。选色只改变对应材质的颜色因子，保留柔边遮罩纹理和另一部位的妆色。
+1. 浏览器加载 vinyl-v3 GLB，并保留 Makeup_Eyes 和 Makeup_Lips 两组材质引用。左右拖动改变模型朝向。选色更新相应材质的色值，柔边遮罩跟随头模网格。
 2. 手动路径先取得服务发来的已购柜台信息。点已解锁色号，将 shadeId 解析成目录里的演示色值，调用 applyShade(slot, shadeId)。订单判断在服务端。界面负责展示、拦截和重读状态。
 3. 推荐路径把用户选择的场景送到项目自己的 recommendations 接口。后端读取当前会员可用色号，把可用商品和色号传给搭配模块。返回眼妆/唇妆 shadeId 和一句理由。
 4. 服务端逐项复核推荐结果所属部位、当前所有权和目录版本。浏览器先预览建议；用户点「应用搭配」时复用 applyShade。没有该部位可用色号时返回 null 并沿用当前有效设置。
@@ -66,7 +66,7 @@ Look 保存 memberId、客户端生成的 clientSaveId、assetVersion、profileI
 
 ## 结构、配置与验证
 
-- 现有原型：prototype-src/app.js 管交互状态和 Three.js，view.html 是三屏结构，build.mjs 将 GLB、预览图和 JS 打包。HTML 可直接打开。
+- 现有原型的三屏结构在 view.html，交互状态在 app.js。product-view.js 通过 AnimationMixer 播放产品 GLB 的 LidOpen 和 CapOff，并将可用色格的点击映射到色号 ID。build.mjs 将头模 GLB、产品 GLB、预览图和 JS 打包成可离线打开的 HTML。
 - 后续代码位置：server/session 管模拟会话，server/catalog 管目录和权限，server/recommendations 管建议，server/looks 管保存事务和 CRM，server/benefits 管资格。前端沿用已有场景和素材，可从 app.js 提出对应请求模块。
 - 本地配置：MAKEUP_PORT、MAKEUP_DB_PATH、MAKEUP_DEMO_MODE。准备模型接入时使用 MAKEUP_MODEL_ENABLED、MAKEUP_MODEL_ID、MAKEUP_MODEL_API_KEY 和可选 MAKEUP_MODEL_BASE_URL，配置在服务端环境。样例配置用占位值。
 - 维护原则：现有三屏可打开、旋转和点色，模型材质名稳定。前端与后端以 shadeId 和 slot 对接，颜色只从目录查，推荐结果重复校验。同一保存请求可以安全重试。
