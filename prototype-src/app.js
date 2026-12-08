@@ -34,8 +34,8 @@ class DollView {
     this.renderer.setPixelRatio(this.dpr);
     this.renderer.setClearColor('#000000', 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.AgXToneMapping;
-    this.renderer.toneMappingExposure = 1.10;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
     this.canvas = this.renderer.domElement;
     this.canvas.setAttribute('aria-label', '3D 娃娃，左右拖动或使用方向键旋转');
     this.canvas.setAttribute('role', 'img');
@@ -74,8 +74,11 @@ class DollView {
       if (!object.isMesh) return;
       const assigned = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of assigned) {
-        if (material.name === 'Makeup_Eyes') this.materials.eyes.add(material);
-        if (material.name === 'Makeup_Lips') this.materials.lips.add(material);
+        if (material.name === 'Makeup_Eyes' || material.name === 'Makeup_Lips') {
+          const slot = material.name === 'Makeup_Eyes' ? 'eyes' : 'lips';
+          material.opacity = 0;
+          this.materials[slot].add(material);
+        }
       }
     });
     if (!this.materials.eyes.size || !this.materials.lips.size) {
@@ -114,10 +117,10 @@ class DollView {
   setFraming(aspect, isPortrait = false) {
     const closeUp = this.rotatable && !isPortrait;
     const bounds = this.modelBounds ?? { width: 2.0, height: 2.05, centerY: .42 };
-    const center = bounds.centerY;
+    const center = bounds.centerY + (closeUp ? bounds.height * .055 : 0);
     this.camera.position.y = center + .13;
     this.camera.lookAt(0, center, 0);
-    const verticalPadding = closeUp ? 1.12 : 1.18;
+    const verticalPadding = closeUp ? 1.01 : 1.18;
     const height = Math.max(bounds.height * verticalPadding, bounds.width * 1.12 / aspect);
     const width = height * aspect;
     Object.assign(this.camera, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 });
@@ -148,7 +151,10 @@ class DollView {
   }
 
   setColor(slot, hex) {
-    for (const material of this.materials[slot]) material.color.set(hex);
+    for (const material of this.materials[slot]) {
+      material.color.set(hex);
+      material.opacity = 1;
+    }
     this.canvas.dataset[slot] = hex;
     this.render();
   }

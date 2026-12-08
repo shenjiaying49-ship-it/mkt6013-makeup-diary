@@ -1,6 +1,6 @@
 # ARCHITECTURE｜自有代码原型
 
-SDD v0.3 · [产品需求与分工](PRD.md) · [界面与 3D 设计](DESIGN.md)
+SDD v0.4 · [产品需求与分工](PRD.md) · [界面与 3D 设计](DESIGN.md)
 
 使用 **Codex 直接编写项目代码**。现有单文件 HTML 可打开两件彩妆模型、手动换妆并生成本地 PNG，源码见 [prototype-src](../prototype-src)。以下 Node.js 接口、SQLite、推荐与订单联动是下一阶段实施合同。
 
@@ -8,7 +8,7 @@ SDD v0.3 · [产品需求与分工](PRD.md) · [界面与 3D 设计](DESIGN.md)
 
 ## 3D 换妆到搭配的调用关系
 
-1. 浏览器加载 vinyl-v3 GLB，并保留 Makeup_Eyes 和 Makeup_Lips 两组材质引用。左右拖动改变模型朝向。选色更新相应材质的色值，柔边遮罩跟随头模网格。
+1. 浏览器加载 tripo-avatar-v1 GLB，并保留 Makeup_Eyes 和 Makeup_Lips 两组材质引用。左右拖动改变角色朝向。第一次选色时显示相应的贴面图层，后续选色更新它的色值，柔边遮罩跟随脸部网格。
 2. 手动路径先取得服务发来的已购柜台信息。点已解锁色号，将 shadeId 解析成目录里的演示色值，调用 applyShade(slot, shadeId)。订单判断在服务端。界面负责展示、拦截和重读状态。
 3. 推荐路径把用户选择的场景送到项目自己的 recommendations 接口。后端读取当前会员可用色号，把可用商品和色号传给搭配模块。返回眼妆/唇妆 shadeId 和一句理由。
 4. 服务端逐项复核推荐结果所属部位、当前所有权和目录版本。浏览器先预览建议；用户点「应用搭配」时复用 applyShade。没有该部位可用色号时返回 null 并沿用当前有效设置。

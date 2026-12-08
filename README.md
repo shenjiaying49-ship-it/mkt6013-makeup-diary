@@ -1,6 +1,6 @@
 # 我的妆容日记
 
-MKT6013 Project 2 · 完美日记已购会员 3D 妆容台。三屏原型包含 Blender 娃娃头、赤狐眼影盘和仿生膜精华口红演示模型。
+MKT6013 Project 2 · 完美日记已购会员 3D 妆容台。三屏原型使用组员在 Tripo 制作的红帽角色，包含可编辑的 Blender 妆效、赤狐眼影盘和仿生膜精华口红演示模型。
 
 ![这版娃娃的试妆渲染](娃娃脸_试妆预览.png)
 
@@ -19,7 +19,7 @@ npm --prefix prototype-src ci
 npm --prefix prototype-src run build
 ~~~
 
-界面和换妆状态在 [view.html](prototype-src/view.html) 与 [app.js](prototype-src/app.js)，产品取景与动画在 [product-view.js](prototype-src/product-view.js)。编辑 [娃娃 Blender 源文件](娃娃脸_草模.blend) 后导出 [娃娃 GLB](娃娃脸_网页.glb)。编辑 [彩妆 Blender 源文件](assets/cosmetics.blend) 后导出 [彩妆 GLB](assets/cosmetics.glb)，导出时勾选 Animations 并使用 Actions 模式。运行构建后，根目录的三屏 HTML 会同步更新。
+界面和换妆状态在 [view.html](prototype-src/view.html) 与 [app.js](prototype-src/app.js)，产品取景与动画在 [product-view.js](prototype-src/product-view.js)。角色的配色和妆效在 [角色 Blender 源文件](娃娃脸_草模.blend)，修改后导出 [角色 GLB](娃娃脸_网页.glb)。编辑 [彩妆 Blender 源文件](assets/cosmetics.blend) 后导出 [彩妆 GLB](assets/cosmetics.glb)，导出时勾选 Animations 并使用 Actions 模式。运行构建后，根目录的三屏 HTML 会同步更新。
 
 在仓库根目录运行 `python3 -m http.server 8764 --bind 127.0.0.1` 也可通过本地站点验收。
 
