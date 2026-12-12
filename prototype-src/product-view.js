@@ -8,6 +8,16 @@ const models = {
     pans: { Pan_FUR: 'fur', Pan_FOX_TAIL: 'tail' },
     position: [.58, 3.69, 6], target: [0, .19, -.17], size: [4.1, 3.46], rise: .65,
   },
+  softEyes: {
+    node: 'SoftBrownPalette', clip: 'SoftBrownLidOpen', lid: 'SoftBrownLid',
+    pans: { Pan_MIST: 'mist', Pan_COCOA: 'cocoa' },
+    position: [.58, 3.69, 6], target: [0, .20, -.12], size: [3.8, 3.33], rise: .66,
+  },
+  blush: {
+    node: 'BlushCompact', clip: 'BlushLidOpen', lid: 'BlushLid',
+    pans: { Pan_PEACH: 'peach', Pan_ROSE: 'rose' },
+    position: [.62, 4.25, 6], target: [0, .25, -.12], size: [3.3, 4.7], rise: 1.15,
+  },
   lips: {
     node: 'BioLip', clip: 'CapOff', lid: 'Cap',
     pans: {},
