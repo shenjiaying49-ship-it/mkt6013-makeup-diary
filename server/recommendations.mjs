@@ -59,7 +59,7 @@ export function recommend(db, member, body) {
   }
   const selection = shades.map(shadeLabel).join('、');
   const reason = reused.length
-    ? `参考你最近保存的${rule.label}妆容，沿用柜台里仍可用的${reused.map(shadeLabel).join('、')}。这次推荐${selection}。`
+    ? `参考你最近保存的${rule.label}妆容，保留了 ${reused.length} 个仍可用的色号。推荐${selection}。`
     : `根据你的已购柜台，${rule.label}场景推荐${selection}。`;
 
   return {

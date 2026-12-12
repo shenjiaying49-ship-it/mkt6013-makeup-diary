@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+  <symbol id="spark" viewBox="0 0 24 24"><path d="M11 2Q10 11 2 12Q10 13 11 22Q12 13 20 12Q12 11 11 2Z"/><path d="M20 2v5m-2.5-2.5h5"/></symbol>
+  <symbol id="history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.6"/><path d="M12 6v6l4 2.5"/></symbol>
+  <symbol id="gift" viewBox="0 0 24 24"><path d="M4 12v9h16v-9M2 7h20v5H2zM12 7v14M12 7C13-1 22 1 18 6Q17 7 12 7C11-1 2 1 6 6Q7 7 12 7Z"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M2 12h19m-7-7 7 7-7 7"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="reset" viewBox="0 0 24 24"><path d="M21 10a9.2 9.2 0 1 0-1.1 7M21 4v6h-6"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.3 15.3 6.2 6.2M6.3 10h7.4M10 6.3v7.4"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.5"/><path d="m15.3 15.3 6.2 6.2M6.3 10h7.4"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.3 2.3m11.4 11.4L20 20M4 20l2.3-2.3M17.7 6.3 20 4"/></symbol>
+  <symbol id="warm" viewBox="0 0 24 24"><path d="M7 15a5 5 0 1 1 10 0M2 16h20m-17 4h14M12 3v3M3 7l2.5 2.5M21 7l-2.5 2.5"/></symbol>
+  <symbol id="rotate" viewBox="0 0 32 24"><path d="M7 8Q1 10 2 14C4 22 29 22 30 14Q31 9 18 7m4-3-4 3 4 4"/></symbol>
+  <symbol id="half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" fill-opacity=".15" d="M12 2a10 10 0 0 1 0 20z"/></symbol>
+  <symbol id="compare" viewBox="0 0 24 24"><path d="M7 6H3v15h13v-3M8 18V3h13v15H8Z"/></symbol>
+  <symbol id="case" viewBox="0 0 24 24"><path d="M2 15 4 6h16l2 9v3H2zM2 15h20"/></symbol>
+  <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M7 3 2.5 7.5 7 12m-4.5-4.5H15a6.5 6.5 0 1 1 0 13h-4"/></symbol>
+  <symbol id="icon-redo" viewBox="0 0 24 24"><path d="m17 3 4.5 4.5L17 12m4.5-4.5H9a6.5 6.5 0 1 0 0 13h4"/></symbol>
+  <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6"/></symbol>
+  <symbol id="photo" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m3 18 5-5 4 4 5-6 5 5"/><circle cx="8" cy="8" r="1.5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+  <symbol id="palette" viewBox="0 0 48 44">
+    <path d="M6 21 4 6Q4 4 6 4h36q2 0 2 2l-2 15M5 7h38M6 21h36l4 15q1 4-3 4H5q-4 0-3-4zM2 36h44"/>
+    <path fill="#f6dfce" d="M9 24h9l-1 9H7z"/><path fill="#e0b29b" d="M19 33l1-9h8l1 9z"/><path fill="#c99179" d="m30 24 1 9h10l-2-9z"/>
+  </symbol>
+  <symbol id="lip" viewBox="0 0 48 44"><path fill="#e0ad98" d="M19 21V10C19 6 29 1 29 4v17"/><path d="M19 10c1 2 10-3 10-6M17 21h14v20H17z"/></symbol>
+  <symbol id="brush" viewBox="0 0 48 44"><path fill="#f6e2d5" d="M18 27 10 12q14-17 28 0l-8 15z"/><path d="M18 27h12l-2 14h-8zM19 30h10M21 27l-3-10m9 10 3-10"/></symbol>
+  <symbol id="curl" viewBox="0 0 48 44"><path d="M26 3c1 13-20 21-16 36M31 3c6 15-19 24-15 38M38 5c6 16-14 21-16 36"/></symbol>
+  <symbol id="straight" viewBox="0 0 48 44"><path d="M21 3c-14 12 0 28-8 37M28 3c-14 13 1 26-8 38M35 5c-14 13 0 26-8 36"/></symbol>
+  <symbol id="round" viewBox="0 0 48 48"><path fill="#fae9dc" d="M5 24Q5 5 24 5T43 24C43 48 5 48 5 24Z"/><path d="M14 24h2m16 0h2m-13 7q3 2 6 0M6 19Q19 18 24 10q7 9 18 9"/></symbol>
+  <symbol id="oval" viewBox="0 0 48 48"><path fill="#fae9dc" d="M8 23Q8 4 24 4T40 23C40 34 31 44 24 44S8 34 8 23Z"/><path d="M15 24h2m14 0h2m-12 7q3 2 6 0M9 19Q19 18 24 10q7 9 15 9"/></symbol>
+</svg>

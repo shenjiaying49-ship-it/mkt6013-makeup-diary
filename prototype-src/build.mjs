@@ -15,11 +15,13 @@ const output = await build({
   legalComments: 'inline',
   target: 'es2022',
 });
-const [template, glb, cosmetics, render] = await Promise.all([
+const [template, glb, cosmetics, render, css, icons] = await Promise.all([
   readFile(resolve(source, 'view.html'), 'utf8'),
   readFile(resolve(assets, '娃娃脸_网页.glb')),
   readFile(resolve(assets, 'assets/cosmetics.glb')),
   readFile(resolve(assets, fallbackName)),
+  readFile(resolve(source, 'studio.css'), 'utf8'),
+  readFile(resolve(source, 'icons.svg'), 'utf8'),
 ]);
 const image = '<script id="doll-preview" type="application/octet-stream">data:image/png;base64,' +
   render.toString('base64') + '</script>';
@@ -27,6 +29,8 @@ const page = template.replaceAll(' src="__DOLL_PNG__"', '')
   .replace('<script id="doll-data"', image + '\n<script id="doll-data"')
   .replace('__DOLL_GLB__', glb.toString('base64'))
   .replace('__PRODUCT_GLB__', cosmetics.toString('base64'))
+  .replace('__STUDIO_CSS__', () => css)
+  .replace('__STUDIO_ICONS__', () => icons)
   .replace('__APP_BUNDLE__', () => output.outputFiles[0].text);
 await writeFile(resolve(assets, '三屏交互草图.html'), page);
 console.log('HTML ready', Buffer.byteLength(page));

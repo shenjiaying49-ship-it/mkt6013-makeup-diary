@@ -4,372 +4,192 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>完美日记 · 妆容工作台</title>
-<style>
-:root {
-  color-scheme: light;
-  --paper: #f7f5f1;
-  --panel: #fbfaf7;
-  --ink: #251d1d;
-  --muted: #665c59;
-  --accent: #782f3b;
-  --accent-dark: #642532;
-  --edge: #d8cec6;
-  --wash: #f0ebe3;
-  --serif: "Songti SC", STSong, "Noto Serif CJK SC", serif;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-}
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; color: var(--ink); background: var(--paper); }
-button, input, select { font: inherit; }
-button, summary { cursor: pointer; }
-button:disabled { cursor: default; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-p { margin: 0; }
-.shell { width: min(100% - 64px, 1260px); margin-inline: auto; padding-bottom: 24px; }
-.header {
-  min-height: 65px; display: flex; gap: 15px; align-items: center; justify-content: space-between;
-  border-bottom: 1px solid var(--accent);
-}
-.brand { display: flex; align-items: center; gap: 20px; font-family: var(--serif); }
-.brand strong { font-size: 26px; letter-spacing: .065em; }
-.brand span { border-left: 1px solid var(--edge); padding-left: 20px; font-size: 17px; }
-.counter { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.member-bar {
-  display: flex; align-items: center; min-height: 39px; gap: 6px; flex-wrap: wrap;
-  border-bottom: 1px solid var(--edge); color: var(--muted); font-size: 12px;
-}
-.member-label { margin-right: 3px; }
-.member-chip, .subtle-button, .secondary {
-  background: transparent; border: 1px solid var(--edge); color: var(--ink); border-radius: 2px;
-}
-.member-chip { min-height: 26px; min-width: 29px; padding-inline: 8px; font-size: 12px; }
-.member-chip[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
-.member-status { margin-left: auto; text-align: right; }
-.screen { padding-top: 22px; }
-.narrow { width: min(100%, 510px); margin-inline: auto; }
-h1 { font: 750 clamp(32px, 4vw, 48px)/1.14 var(--serif); letter-spacing: .025em; margin: 0 0 7px; }
-h2 { font: 650 19px/1.35 var(--serif); margin: 0; }
-.intro { color: var(--muted); font-size: 14px; line-height: 1.5; margin-bottom: 17px; }
-.workbench { display: grid; grid-template-columns: 1.07fr 1fr; border: 1px solid var(--edge); }
-.portrait-station { display: flex; flex-direction: column; min-width: 0; background: var(--wash); }
-.doll-stage { position: relative; isolation: isolate; overflow: hidden; background: #ede8df; }
-.doll-stage::after {
-  content: ""; position: absolute; z-index: -1; bottom: 6%; left: 22%; right: 22%; height: 3%;
-  border-radius: 50%; background: #3b2b25; filter: blur(12px); opacity: .19; pointer-events: none;
-}
-.home-stage { height: clamp(270px, 47vh, 450px); margin-bottom: 16px; }
-.studio-stage {
-  flex: 1; min-height: 438px;
-  background: radial-gradient(ellipse at 53% 34%, #f7f3ec, #ebe5db 85%);
-}
-.model-dock { position: absolute; inset: 0; }
-.model-dock canvas { display: block; width: 100%; height: 100%; outline-offset: -4px; }
-.studio-stage canvas { touch-action: none; cursor: grab; }
-.studio-stage canvas:active { cursor: grabbing; }
-.stage-fallback, .portrait img {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
-}
-.stage-fallback { pointer-events: none; }
-.loading, .product-status { font-size: 12px; color: var(--muted); pointer-events: none; }
-.loading { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
-.rotate-row {
-  min-height: 52px; padding: 5px 16px; display: flex; justify-content: space-between;
-  align-items: center; color: var(--muted); font-size: 13px;
-}
-.light-options { display: flex; gap: 3px; }
-.light-options button { min-height: 34px; padding: 3px 8px; border: 1px solid transparent; color: var(--muted); background: transparent; }
-.light-options button[aria-pressed="true"] { border-color: var(--edge); color: var(--accent); }
-.subtle-button { padding: 6px 13px; min-height: 34px; font-size: 13px; }
-.subtle-button:hover, .secondary:hover { border-color: var(--accent); color: var(--accent); }
-.studio-controls { border-left: 1px solid var(--edge); min-width: 0; padding: 0 20px 15px; background: var(--panel); }
-.tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--edge); }
-.tool {
-  border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; padding: 0 4px;
-  min-height: 52px; background: none; color: var(--ink); font: 700 19px var(--serif);
-}
-.tool[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--accent); }
-.options, .profile-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.options { margin-top: 14px; }
-.option, .profile {
-  min-height: 39px; padding: 5px 8px; background: transparent; border: 1px solid var(--edge);
-  color: var(--ink); font-size: 13px; border-radius: 2px;
-}
-.option[aria-pressed="true"], .profile[aria-pressed="true"] {
-  background: var(--accent); color: white; border-color: var(--accent);
-}
-.product-sheet { padding: 12px 0 0; }
-.product-title { font-size: 15px; }
-.product-stage {
-  margin: 7px 0 8px; position: relative; height: clamp(208px, 27vh, 305px); overflow: hidden;
-  background: radial-gradient(ellipse at 50% 35%, #fcfaf5, #eee8df 95%);
-}
-.product-stage canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
-.product-stage-fallback { height: 64px; }
-.product-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 8px; text-align: center; }
-.package-actions, .swatches, .chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-.package-actions { min-height: 38px; column-gap: 10px; }
-.product-availability { margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.45; }
-.shade-option, .applied li, .chip {
-  display: inline-flex; align-items: center; gap: 6px; color: var(--ink); border: 1px solid transparent;
-  background: #efe9e1; border-radius: 2px; padding: 4px 8px; font-size: 12px;
-}
-.shade-option { min-height: 34px; }
-.shade-option[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.shade-option.locked { color: var(--muted); }
-.shade-option.locked::after { content: "未解锁"; font-size: 10px; }
-.dot { width: 17px; height: 14px; border: 1px solid #2a161818; border-radius: 2px; background: var(--shade); flex: none; }
-.hair-panel { min-height: 190px; padding-top: 15px; }
-.hair-panel p { margin-top: 13px; color: var(--muted); font-size: 13px; }
-.current-look { margin: 13px 0; padding-top: 11px; border-top: 1px solid var(--edge); }
-.current-look-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
-.compare-dialog { width: min(720px, 100% - 30px); max-height: calc(100% - 34px); border: 1px solid var(--edge); padding: 14px; background: var(--panel); color: var(--ink); }
-.compare-dialog::backdrop { background: #20171b68; }
-.compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 11px 0; }
-.compare-grid figure { margin: 0; min-width: 0; }
-.compare-grid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; background: var(--wash); }
-.compare-grid figcaption { font-size: 13px; line-height: 1.45; margin-top: 7px; }
-.compare-grid figcaption span { display: block; color: var(--muted); font-size: 11px; }
-.benefit-caption { margin-bottom: 5px; color: var(--accent); }
-.benefit-terms { margin: 7px 0; padding-left: 17px; line-height: 1.55; color: var(--muted); }
-.sample-gallery { display: flex; gap: 4px; }
-.applied { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.primary, .secondary { width: 100%; min-height: 43px; padding: 8px 12px; font-weight: 650; }
-.primary { background: var(--accent); color: white; border: 1px solid transparent; border-radius: 2px; }
-.primary:hover { background: var(--accent-dark); }
-.primary:disabled { opacity: .65; }
-.actions { display: grid; gap: 8px; }
-.save-status, .finish-save-info, .finish-status, .empty, .notice { font-size: 12px; line-height: 1.5; color: var(--muted); }
-.save-status, .finish-save-info, .finish-status { margin-top: 6px; overflow-wrap: anywhere; }
-.save-status:empty { display: none; }
-.save-status.error, .sample-status.error { color: #9b202b; }
-.member-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
-.panel { padding: 0 12px 10px; border-bottom: 1px solid var(--edge); font-size: 13px; min-width: 0; }
-.panel summary { padding-block: 11px; font-weight: 650; }
-.panel p { color: var(--muted); line-height: 1.5; }
-.chips { margin-block: 7px; }
-.reco-controls { display: flex; gap: 7px; margin-bottom: 7px; }
-.reco-controls select, .history-list .reopen {
-  background: var(--panel); color: var(--ink); border: 1px solid var(--edge); padding: 4px 8px;
-}
-.small { min-height: 34px; padding: 4px 8px; width: auto; font-size: 12px; }
-.history-list, .used-list { margin: 0; padding: 0; list-style: none; }
-.history-list li { display: flex; gap: 9px; align-items: center; justify-content: space-between; margin-bottom: 7px; }
-.history-list .reopen { flex: none; }
-.profile { min-height: 43px; }
-.sample-row { min-height: 35px; display: flex; align-items: center; gap: 8px; margin: 6px 0; }
-.text-button { padding: 5px 0; background: none; color: var(--muted); border: 0; text-decoration: underline; font-size: 12px; }
-.sample-status { color: var(--muted); font-size: 12px; }
-.sample-thumb { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
-.result-card { border: 1px solid var(--edge); background: var(--panel); padding: 12px; margin: 14px 0 10px; }
-.portrait { height: clamp(238px, 39vh, 400px); }
-.result-label { margin: 10px 0 7px; }
-.used-list { display: grid; gap: 7px; }
-.used-list li { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-.finish-save-info { margin-bottom: 9px; }
-.notice { margin-top: 9px; }
-.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-@media (max-width: 780px) {
-  .shell { width: min(100% - 28px, 560px); }
-  .header { min-height: 52px; }
-  .brand { gap: 10px; }
-  .brand strong { font-size: 21px; }
-  .brand span { font-size: 14px; padding-left: 10px; }
-  .member-status { flex: 1; font-size: 11px; }
-  .screen { padding-top: 15px; }
-  .studio-intro { margin-bottom: 11px; font-size: 13px; }
-  .workbench { grid-template-columns: minmax(0, 1fr); }
-  .studio-stage { min-height: 0; height: clamp(246px, 39vh, 325px); flex: auto; }
-  .studio-controls { padding-inline: 12px; border-left: 0; border-top: 1px solid var(--edge); }
-  .product-stage { height: 180px; }
-  .product-stage-fallback { height: 58px; }
-  .rotate-row { min-height: 39px; }
-  .hair-panel { min-height: 132px; }
-  .tool { min-height: 43px; font-size: 17px; }
-  .member-tools { grid-template-columns: 1fr; gap: 0; }
-}
-</style>
+<title>完美日记 · 妆容日记</title>
+<style>__STUDIO_CSS__</style>
 </head>
 <body>
-<main class="shell" aria-label="我的妆容日记">
-  <header class="header">
-    <div class="brand"><strong>完美日记</strong><span>妆容工作台</span></div>
-    <span class="counter" id="step-counter">01 / 03</span>
-  </header>
-  <div class="member-bar" role="group" aria-label="演示会员切换">
-    <span class="member-label">演示会员</span>
-    <button type="button" class="member-chip" data-member="demo-a" aria-pressed="false">A</button>
-    <button type="button" class="member-chip" data-member="demo-b" aria-pressed="false">B</button>
-    <button type="button" class="member-chip" data-member="demo-c" aria-pressed="false">空柜</button>
-    <span class="member-status" id="member-status" role="status">连接中…</span>
-  </div>
-  <section id="screen-home" class="screen narrow" aria-labelledby="home-heading">
-    <h1 id="home-heading" tabindex="-1">生成我的娃娃</h1>
-    <p class="intro">选一个喜欢的娃娃脸，开始上妆。</p>
-    <div class="doll-stage home-stage" id="home-stage">
+__STUDIO_ICONS__
+<header class="header">
+  <button class="brand" id="go-home" aria-label="完美日记，返回选择脸型"><strong>PERFECT DIARY</strong><span>妆容日记</span></button>
+  <nav aria-label="我的会员服务" id="member-tools">
+    <button data-panel="recommend" aria-label="搭配助手"><svg><use href="#spark"/></svg><span>搭配助手</span></button>
+    <button data-panel="history" aria-label="妆容记录"><svg><use href="#history"/></svg><span>妆容记录</span></button>
+    <button data-panel="benefits" aria-label="生日权益"><svg><use href="#gift"/></svg><span>生日权益</span></button>
+    <button id="member-menu" data-panel="account" aria-label="切换演示会员"><i id="initial">A</i><span id="account-name">会员 A</span><svg><use href="#down"/></svg></button>
+  </nav>
+</header>
+<main>
+  <section id="screen-home" class="screen" aria-labelledby="home-heading">
+    <div class="station">
       <img class="stage-fallback" alt="娃娃脸预览" src="__DOLL_PNG__">
       <div class="model-dock" id="home-model"></div>
-      <span class="loading" role="status" id="home-loading">娃娃准备中…</span>
+      <span class="loading" role="status" id="home-loading">正在准备娃娃…</span>
     </div>
-    <div class="profile-options" role="group" aria-label="娃娃脸型">
-      <button class="profile" data-profile="round" aria-pressed="true"><i class="head-symbol" aria-hidden="true"></i>柔圆</button>
-      <button class="profile" data-profile="oval" aria-pressed="false"><i class="head-symbol oval" aria-hidden="true"></i>鹅蛋</button>
+    <div class="sheet">
+      <h1 id="home-heading" tabindex="-1">我的妆容日记</h1>
+      <p class="lead">选一款喜欢的脸型，用已购的彩妆试试新搭配。</p>
+      <div class="profile-options" role="group" aria-label="娃娃脸型">
+        <button data-profile="round" aria-pressed="true"><svg><use href="#round"/></svg>柔圆脸<svg class="tick"><use href="#tick"/></svg></button>
+        <button data-profile="oval" aria-pressed="false"><svg><use href="#oval"/></svg>鹅蛋脸<svg class="tick"><use href="#tick"/></svg></button>
+      </div>
+      <div class="sample-row">
+        <input id="sample-input" type="file" accept="image/*" multiple hidden>
+        <button class="link" id="choose-file"><svg><use href="#photo"/></svg>选参考照</button>
+        <div id="sample-gallery"></div>
+        <span id="sample-status" role="status">可选 1–3 张，仅供本机对照</span>
+      </div>
+      <button class="primary" id="go-studio">进入妆容台<svg><use href="#arrow"/></svg></button>
+      <span id="member-status" role="status">正在读取会员彩妆…</span>
     </div>
-    <div class="sample-row">
-      <input id="sample-input" type="file" accept="image/*" multiple hidden>
-      <button class="text-button" id="choose-file">选参考照</button>
-      <div class="sample-gallery" id="sample-gallery"></div>
-      <span class="sample-status" id="sample-status" role="status"></span>
-    </div>
-    <button class="primary" id="go-studio">进入妆容台</button>
   </section>
+
   <section id="screen-studio" class="screen" aria-labelledby="studio-heading" hidden>
-    <h1 id="studio-heading" tabindex="-1">我的妆容台</h1>
-    <p class="intro studio-intro">试用已购色号，比较并保存搭配。</p>
-    <div class="workbench">
-      <div class="portrait-station">
-        <div class="doll-stage studio-stage" id="studio-stage">
-          <img class="stage-fallback" alt="娃娃脸预览" src="__DOLL_PNG__">
-          <div class="model-dock" id="studio-model"></div>
-          <span class="loading" role="status" id="studio-loading">角色准备中…</span>
+    <h1 id="studio-heading" class="sr" tabindex="-1">我的妆容台</h1>
+    <div class="station" id="studio-stage">
+      <img class="stage-fallback" alt="娃娃脸预览" src="__DOLL_PNG__">
+      <div class="model-dock" id="studio-model"></div>
+      <span class="loading" role="status" id="studio-loading">正在准备娃娃…</span>
+      <div class="view-tools">
+        <div class="switch" role="group" aria-label="预览光线">
+          <button data-light="day" aria-pressed="true"><svg><use href="#sun"/></svg>日光</button>
+          <button data-light="warm" aria-pressed="false"><svg><use href="#warm"/></svg>暖光</button>
         </div>
-        <div class="rotate-row">
-          <span>拖动查看妆效</span>
-          <div class="light-options" role="group" aria-label="预览光线">
-            <button type="button" data-light="day" aria-pressed="true">日光</button>
-            <button type="button" data-light="warm" aria-pressed="false">暖光</button>
-          </div>
-          <button class="subtle-button" id="reset-view" type="button">回正</button>
-        </div>
+        <button class="circle" id="reset-view" aria-label="回正并还原视角" title="回正并还原视角"><svg><use href="#reset"/></svg></button>
+        <i class="divider"></i>
+        <button class="circle" id="zoom-out" aria-label="缩小" title="缩小" disabled><svg><use href="#minus"/></svg></button>
+        <button class="circle" id="zoom-in" aria-label="放大脸部" title="放大脸部"><svg><use href="#plus"/></svg></button>
       </div>
-      <div class="studio-controls" id="studio-controls">
-        <div class="tools" role="group" aria-label="妆容分类">
-          <button type="button" class="tool" data-category="eyes" aria-controls="product-sheet" aria-pressed="true">眼影</button>
-          <button type="button" class="tool" data-category="lips" aria-controls="product-sheet" aria-pressed="false">口红</button>
-          <button type="button" class="tool" data-category="blush" aria-controls="product-sheet" aria-pressed="false">腮红</button>
-          <button type="button" class="tool" data-category="hair" aria-controls="hair-options" aria-pressed="false">发型</button>
-        </div>
-        <div class="options" id="product-options" role="group" aria-label="眼影盘">
-          <button type="button" class="option" data-product="eyes" aria-pressed="true">赤狐眼影盘</button>
-          <button type="button" class="option" data-product="softEyes" aria-pressed="false">柔棕眼影盘</button>
-        </div>
-        <section class="product-sheet" id="product-sheet" aria-labelledby="product-title" hidden>
-          <h2 class="product-title" id="product-title"></h2>
-          <div class="product-stage" id="product-model">
-            <span class="product-status" id="product-render-status" role="status">3D 彩妆准备中…</span>
-          </div>
-          <div class="package-actions">
-            <button type="button" class="subtle-button" id="package-toggle" aria-expanded="false">开盖</button>
-            <div class="swatches" id="eyes-swatches" role="group" aria-label="赤狐眼影色号" hidden>
-              <button class="shade-option" data-shade="fur" aria-pressed="false"><i class="dot" aria-hidden="true"></i>FUR</button>
-              <button class="shade-option" data-shade="tail" aria-pressed="false"><i class="dot" aria-hidden="true"></i>FOX TAIL</button>
-            </div>
-            <div class="swatches" id="softEyes-swatches" role="group" aria-label="柔棕眼影色号" hidden>
-              <button class="shade-option" data-shade="mist" aria-pressed="false"><i class="dot" aria-hidden="true"></i>晨雾米灰</button>
-              <button class="shade-option" data-shade="cocoa" aria-pressed="false"><i class="dot" aria-hidden="true"></i>烟熏可可</button>
-            </div>
-            <div class="swatches" id="lips-swatches" role="group" aria-label="口红色号" hidden>
-              <button class="shade-option" data-shade="lip701" aria-pressed="false"><i class="dot" aria-hidden="true"></i>701</button>
-              <button class="shade-option" data-shade="lip702" aria-pressed="false"><i class="dot" aria-hidden="true"></i>702</button>
-              <button class="shade-option" data-shade="lip703" aria-pressed="false"><i class="dot" aria-hidden="true"></i>703</button>
-            </div>
-            <div class="swatches" id="blush-swatches" role="group" aria-label="腮红色号" hidden>
-              <button class="shade-option" data-shade="peach" aria-pressed="false"><i class="dot" aria-hidden="true"></i>杏桃</button>
-              <button class="shade-option" data-shade="rose" aria-pressed="false"><i class="dot" aria-hidden="true"></i>豆沙玫瑰</button>
-            </div>
-          </div>
-          <p class="product-availability" id="product-availability" hidden></p>
-        </section>
-        <section class="hair-panel" id="hair-options" aria-labelledby="hair-title" hidden>
-          <h2 id="hair-title">发型试搭</h2>
-          <div class="options" role="group" aria-label="选择发型">
-            <button class="option" type="button" data-hairstyle="original" aria-pressed="true">原有发型</button>
-            <button class="option" type="button" data-hairstyle="curled" aria-pressed="false">侧边卷发</button>
-          </div>
-          <p>拖动角色，查看侧边和后方的卷度。</p>
-        </section>
-        <div class="current-look">
-          <div class="current-look-header">
-            <h2>当前妆容</h2>
-            <button type="button" class="text-button" id="compare-look">设为对照</button>
-          </div>
-          <p class="empty" id="applied-empty">选择喜欢的色号或发型。</p>
-          <ul class="applied" id="applied-shades" aria-label="当前妆容色号" aria-live="polite"></ul>
-        </div>
-        <button class="primary" id="save-look">保存妆容</button>
-        <p class="save-status" id="save-status" role="status"></p>
+      <div class="view-footer">
+        <span class="hint"><svg><use href="#rotate"/></svg>拖动旋转查看</span>
+        <button id="bare"><svg><use href="#half"/></svg>按住看素颜</button>
+        <button id="compare-look"><svg><use href="#compare"/></svg><span>设为对照</span></button>
       </div>
     </div>
-    <div class="member-tools">
-      <details class="panel" id="recommend-panel" hidden>
-        <summary>会员搭配 Agent</summary>
-        <div class="reco-controls">
-          <label for="occasion-select" class="visually-hidden">场景</label>
-          <select id="occasion-select">
-            <option value="daily">日常通勤</option>
-            <option value="date">约会</option>
-            <option value="party">派对</option>
-          </select>
-          <button type="button" class="secondary small" id="recommend-btn">生成搭配</button>
+    <div class="studio-controls" id="studio-controls">
+      <div class="tools" role="group" aria-label="妆容分类">
+        <button data-category="eyes" aria-pressed="true"><svg><use href="#palette"/></svg>眼影</button>
+        <button data-category="lips" aria-pressed="false"><svg><use href="#lip"/></svg>口红</button>
+        <button data-category="blush" aria-pressed="false"><svg><use href="#brush"/></svg>腮红</button>
+        <button data-category="hair" aria-pressed="false"><svg><use href="#curl"/></svg>发型</button>
+      </div>
+      <section id="product-sheet" aria-labelledby="product-title" hidden>
+        <div class="between">
+          <h2 id="product-title"></h2>
+          <div id="product-options" role="group" aria-label="切换眼影盘">
+            <button id="prev-product" class="icon-btn" aria-label="上一盘"><svg><use href="#left"/></svg></button>
+            <span id="product-index">1 / 2</span>
+            <button id="next-product" class="icon-btn" aria-label="下一盘"><svg><use href="#right"/></svg></button>
+          </div>
         </div>
-        <p id="recommend-reason"></p>
-        <div class="chips" id="recommend-preview"></div>
-        <button type="button" class="secondary small" id="apply-recommend" hidden>应用搭配</button>
-      </details>
-      <details class="panel" id="benefits-panel" hidden>
-        <summary>生日权益</summary>
-        <p class="benefit-caption">实体娃娃 · 模拟资格</p>
-        <p id="benefits-reason"></p>
-        <ul class="benefit-terms" id="benefits-terms" aria-label="模拟申领规则"></ul>
-        <div class="chips" id="benefits-preview"></div>
-        <button type="button" class="secondary small" id="apply-benefits" hidden>预览生日配色</button>
-      </details>
-      <details class="panel" id="history-panel" hidden>
-        <summary>历史妆容</summary>
-        <button type="button" class="text-button" id="history-refresh">刷新</button>
-        <ul class="history-list" id="history-list"></ul>
-        <p class="history-empty" id="history-empty" hidden>这个会员还没有保存过妆容。</p>
-      </details>
+        <div id="product-model">
+          <span id="product-render-status" role="status">正在准备彩妆…</span>
+        </div>
+        <button id="package-toggle" aria-expanded="false"><svg><use href="#case"/></svg><span>开盖</span></button>
+        <div class="package-actions">
+          <div class="swatches" id="eyes-swatches" role="group" aria-label="赤狐眼影色号" hidden></div>
+          <div class="swatches" id="softEyes-swatches" role="group" aria-label="柔棕眼影色号" hidden></div>
+          <div class="swatches" id="lips-swatches" role="group" aria-label="口红色号" hidden></div>
+          <div class="swatches" id="blush-swatches" role="group" aria-label="腮红色号" hidden></div>
+          <p id="product-availability" hidden></p>
+        </div>
+      </section>
+      <section id="hair-options" aria-labelledby="hair-title" hidden>
+        <h2 id="hair-title">发型试搭</h2>
+        <div class="profile-options hair" role="group" aria-label="选择发型">
+          <button data-hairstyle="original" aria-pressed="true"><svg><use href="#straight"/></svg>原有发型<svg class="tick"><use href="#tick"/></svg></button>
+          <button data-hairstyle="curled" aria-pressed="false"><svg><use href="#curl"/></svg>侧边卷发<svg class="tick"><use href="#tick"/></svg></button>
+        </div>
+        <p class="muted">左右拖动娃娃，看看发梢的卷度。</p>
+      </section>
+      <div class="look-bar">
+        <button id="look-details" data-panel="layers"><span>当前妆容</span><span id="applied-shades" aria-live="polite"></span><svg><use href="#down"/></svg></button>
+        <i class="divider"></i>
+        <button id="undo" class="icon-btn" aria-label="撤销" title="撤销" disabled><svg><use href="#icon-undo"/></svg></button>
+        <button id="redo" class="icon-btn" aria-label="重做" title="重做" disabled><svg><use href="#icon-redo"/></svg></button>
+      </div>
+      <button class="primary" id="save-look">保存妆容</button>
     </div>
   </section>
-  <section id="screen-finish" class="screen narrow" aria-labelledby="finish-heading" hidden>
-    <h1 id="finish-heading" tabindex="-1">今天的妆容</h1>
-    <div class="result-card">
-      <div class="doll-stage portrait">
-        <img alt="保存的娃娃妆容" id="result-img" src="__DOLL_PNG__">
+
+  <section id="screen-finish" class="screen" aria-labelledby="finish-heading" hidden>
+    <div class="station"><img alt="保存的娃娃妆容" id="result-img" src="__DOLL_PNG__"></div>
+    <div class="sheet">
+      <h1 id="finish-heading" tabindex="-1">今天的妆容</h1>
+      <p class="lead" id="finish-save-info"></p>
+      <ul class="rows" id="used-list"></ul>
+      <p class="muted" id="empty-look" hidden>这次没有使用彩妆。</p>
+      <p id="result-preferences" hidden></p>
+      <div class="actions">
+        <button class="secondary" id="return-studio">继续试妆</button>
+        <button class="primary" id="download-look"><svg><use href="#download"/></svg>下载妆容卡</button>
       </div>
-      <h2 class="result-label">妆容详情</h2>
-      <ul class="used-list" id="used-list"></ul>
-      <p class="empty" id="empty-look" hidden>这次没有使用彩妆。</p>
+      <p role="status" id="finish-status"></p>
     </div>
-    <p class="finish-save-info" id="finish-save-info"></p>
-    <p class="finish-save-info" id="result-preferences" hidden></p>
-    <div class="actions">
-      <button class="primary" id="download-look">下载妆容卡</button>
-      <button class="secondary" id="return-studio">返回妆容台</button>
-    </div>
-    <p role="status" class="finish-status" id="finish-status"></p>
   </section>
-  <dialog class="compare-dialog" id="compare-dialog" aria-labelledby="compare-title">
-    <div class="current-look-header">
-      <h2 id="compare-title">妆效对比</h2>
-      <form method="dialog"><button class="subtle-button" type="submit">关闭</button></form>
-    </div>
-    <div class="compare-grid">
-      <figure>
-        <img id="compare-before" alt="已记录的对照妆容">
-        <figcaption>对照妆容 <span id="compare-before-label"></span></figcaption>
-      </figure>
-      <figure>
-        <img id="compare-after" alt="当前妆容">
-        <figcaption>当前妆容 <span id="compare-after-label"></span></figcaption>
-      </figure>
-    </div>
-    <form method="dialog"><button class="secondary" id="replace-comparison" type="submit">将当前妆容设为对照</button></form>
-  </dialog>
-  <p class="notice" id="model-notice" role="status" hidden></p>
 </main>
+
+<dialog class="drawer" id="drawer" aria-label="会员服务">
+  <button class="icon-btn close" aria-label="关闭面板" data-dismiss><svg><use href="#close"/></svg></button>
+  <section id="recommend-panel" hidden>
+    <h2>搭配助手</h2>
+    <p class="lead">从你的已购彩妆里，搭配一套适合今天的妆。</p>
+    <div class="scene-choices" role="group" aria-label="选择场景">
+      <button data-scene="daily" aria-pressed="true">日常通勤</button>
+      <button data-scene="date" aria-pressed="false">约会</button>
+      <button data-scene="party" aria-pressed="false">派对</button>
+    </div>
+    <button class="secondary" id="recommend-btn"><svg><use href="#spark"/></svg>生成搭配</button>
+    <p id="recommend-reason" aria-live="polite"></p>
+    <div class="rows" id="recommend-preview"></div>
+    <button class="primary" id="apply-recommend" hidden>应用搭配</button>
+  </section>
+  <section id="benefits-panel" hidden>
+    <h2>生日权益</h2>
+    <p class="lead">定制棉花娃娃 · 模拟申领资格</p>
+    <p id="benefits-reason"></p>
+    <ul id="benefits-terms" aria-label="模拟申领规则"></ul>
+    <div class="rows" id="benefits-preview"></div>
+    <button class="primary" id="apply-benefits" hidden>预览生日配色</button>
+  </section>
+  <section id="history-panel" hidden>
+    <h2>妆容记录</h2>
+    <button class="link" id="history-refresh"><svg><use href="#reset"/></svg>刷新记录</button>
+    <ul class="rows" id="history-list"></ul>
+    <p class="muted" id="history-empty" hidden>保存第一套妆容后，就能在这里再次试用。</p>
+  </section>
+  <section id="layers-panel" hidden>
+    <h2>当前妆容</h2>
+    <p class="muted" id="applied-empty">还没有上妆，先选一个喜欢的颜色吧。</p>
+    <ul class="rows" id="layer-list"></ul>
+    <button class="secondary" id="clear-look">卸下全部妆容</button>
+  </section>
+  <section id="account-panel" hidden>
+    <h2>切换演示会员</h2>
+    <p class="lead">每位会员都有独立的已购彩妆和妆容记录。切换后将清除当前未保存的搭配。</p>
+    <div class="accounts">
+      <button data-member="demo-a">会员 A<span>多款彩妆</span></button>
+      <button data-member="demo-b">会员 B<span>单支口红</span></button>
+      <button data-member="demo-c">会员 C<span>空柜</span></button>
+    </div>
+    <p id="account-status" aria-live="polite"></p>
+  </section>
+</dialog>
+<dialog id="compare-dialog" aria-labelledby="compare-title">
+  <div class="between">
+    <h2 id="compare-title">妆效对比</h2>
+    <button class="icon-btn" aria-label="关闭对比" data-dismiss><svg><use href="#close"/></svg></button>
+  </div>
+  <div class="compare-grid">
+    <figure><img id="compare-before" alt="已记录的对照妆容"><figcaption>对照妆容<span id="compare-before-label"></span></figcaption></figure>
+    <figure><img id="compare-after" alt="当前妆容"><figcaption>当前妆容<span id="compare-after-label"></span></figcaption></figure>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="replace-comparison">更新对照</button>
+    <button class="primary" id="restore-comparison">换回对照</button>
+  </div>
+</dialog>
+<p id="save-status" role="status"></p>
+<p id="model-notice" role="status" hidden></p>
 <script id="doll-data" type="application/octet-stream">__DOLL_GLB__</script>
 <script id="product-data" type="application/octet-stream">__PRODUCT_GLB__</script>
 <script>__APP_BUNDLE__</script>

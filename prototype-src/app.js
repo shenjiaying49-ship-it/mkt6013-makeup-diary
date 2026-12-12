@@ -1,12 +1,14 @@
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { loadEmbeddedModel, ProductView } from './product-view.js';
+import { DollView } from './doll-view.js';
+import { ProductView } from './product-view.js';
 
+const sceneNames = { daily: '日常通勤', date: '约会', party: '派对' };
+const shadeNames = { fur: '暖棕', tail: '橘棕', lip701: '白桃粉', lip702: '奶茶棕', lip703: '肉桂红' };
+const lightLabels = { day: '日光', warm: '暖光' };
+const drawer = document.getElementById('drawer');
 const byId = (id) => document.getElementById(id);
 const fallback = byId('doll-preview').textContent.trim();
 document.querySelectorAll('.stage-fallback, #result-img').forEach((img) => { img.src = fallback; });
 
-const ranges = { round: [1, 1], oval: [.924, 1.028] };
 const shades = {
   fur: { product: 'eyes', slot: 'eyes', series: '赤狐眼影盘', label: 'FUR', color: '#996148' },
   tail: { product: 'eyes', slot: 'eyes', series: '赤狐眼影盘', label: 'FOX TAIL', color: '#c75b32' },
@@ -27,214 +29,6 @@ const products = {
 const slotLabels = { eyes: '眼影', lips: '口红', blush: '腮红' };
 const slotFields = { eyes: 'eyesShadeId', lips: 'lipsShadeId', blush: 'blushShadeId' };
 const hairLabels = { original: '原有发型', curled: '侧边卷发' };
-const lighting = {
-  day: { label: '日光', key: 0xf4f6ff, strength: 1.09, sky: 0xfffbf4 },
-  warm: { label: '暖光', key: 0xffbe87, strength: 1.24, sky: 0xffe2bb },
-};
-const materialSlots = { Makeup_Eyes: 'eyes', Makeup_Lips: 'lips', Makeup_Blush: 'blush' };
-
-class DollView {
-  constructor() {
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
-    this.camera.position.set(0, .25, 6.4);
-    this.camera.lookAt(0, .12, 0);
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      alpha: true,
-      preserveDrawingBuffer: true,
-      powerPreference: 'low-power',
-    });
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(this.dpr);
-    this.renderer.setClearColor('#000000', 0);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
-    this.canvas = this.renderer.domElement;
-    this.canvas.setAttribute('aria-label', '3D 娃娃，左右拖动或使用方向键旋转');
-    this.canvas.setAttribute('role', 'img');
-    this.canvas.id = 'doll-canvas';
-    this.rig = new THREE.Group();
-    this.scene.add(this.rig);
-    const environment = new RoomEnvironment();
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.reflections = pmrem.fromScene(environment, .025);
-    this.scene.environment = this.reflections.texture;
-    this.scene.environmentIntensity = .87;
-    pmrem.dispose();
-    environment.dispose();
-    this.hemisphere = new THREE.HemisphereLight(0xfffbf4, 0xe5cdc1, .56);
-    this.scene.add(this.hemisphere);
-    this.keyLight = this.addLight(0xf4f6ff, 1.09, [-3, 5, 5]);
-    this.addLight(0xfff5ec, .52, [4, 2, 3]);
-    this.addLight(0xffe0d8, .8, [1, 4, -5]);
-    this.materials = { eyes: new Set(), lips: new Set(), blush: new Set() };
-    this.observer = new ResizeObserver(() => this.resize());
-    this.angle = 0;
-    this.frame = 0;
-    this.width = 0;
-    this.height = 0;
-    this.installInput();
-  }
-
-  addLight(hue, intensity, position) {
-    const light = new THREE.DirectionalLight(hue, intensity);
-    light.position.set(...position);
-    this.scene.add(light);
-    return light;
-  }
-
-  async load() {
-    const { scene, parser } = await loadEmbeddedModel(byId('doll-data'));
-    scene.traverse((object) => {
-      if (!object.isMesh) return;
-      const assigned = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of assigned) {
-        const slot = materialSlots[material.name];
-        if (slot) {
-          material.opacity = 0;
-          this.materials[slot].add(material);
-        }
-      }
-    });
-    if (!this.materials.eyes.size || !this.materials.lips.size) {
-      throw new Error('Doll model is missing editable makeup materials.');
-    }
-    this.curledHair = scene.getObjectByName('Hair_Curled');
-    if (!this.materials.blush.size || !this.curledHair) throw new Error('Doll model is missing blush or hairstyle geometry.');
-    this.curledHair.visible = false;
-    this.model = scene;
-    this.rig.add(scene);
-    const bounds = new THREE.Box3().setFromObject(scene);
-    const size = bounds.getSize(new THREE.Vector3());
-    this.modelBounds = { width: size.x, height: size.y, centerY: bounds.getCenter(new THREE.Vector3()).y };
-    this.canvas.dataset.assetVersion = parser.json.asset.extras?.makeupAssetVersion ?? 'vinyl';
-    this.resize();
-  }
-
-  mount(dock, rotatable) {
-    this.observer.disconnect();
-    this.dock = dock;
-    this.rotatable = rotatable;
-    this.canvas.tabIndex = rotatable ? 0 : -1;
-    dock.append(this.canvas);
-    this.observer.observe(dock);
-    this.resize();
-  }
-
-  resize() {
-    if (!this.dock) return;
-    const { width, height } = this.dock.getBoundingClientRect();
-    if (width < 1 || height < 1) return;
-    this.width = width;
-    this.height = height;
-    this.renderer.setSize(width, height, false);
-    this.setFraming(width / height);
-    this.render();
-  }
-
-  setFraming(aspect, isPortrait = false) {
-    const closeUp = this.rotatable && !isPortrait;
-    const bounds = this.modelBounds ?? { width: 2.0, height: 2.05, centerY: .42 };
-    const center = bounds.centerY + (closeUp ? bounds.height * .055 : 0);
-    this.camera.position.y = center + .13;
-    this.camera.lookAt(0, center, 0);
-    const verticalPadding = closeUp ? 1.01 : 1.18;
-    const height = Math.max(bounds.height * verticalPadding, bounds.width * 1.12 / aspect);
-    const width = height * aspect;
-    Object.assign(this.camera, { left: -width / 2, right: width / 2, top: height / 2, bottom: -height / 2 });
-    this.camera.updateProjectionMatrix();
-  }
-
-  render() {
-    if (!this.frame) {
-      this.frame = requestAnimationFrame(() => {
-        this.frame = 0;
-        if (this.width > 0) this.renderer.render(this.scene, this.camera);
-      });
-    }
-  }
-
-  setYaw(angle) {
-    this.angle = THREE.MathUtils.clamp(angle, -.67, .67);
-    this.rig.rotation.y = this.angle;
-    this.canvas.dataset.angle = this.angle.toFixed(3);
-    this.render();
-  }
-
-  setProfile(profile) {
-    const [width, height] = ranges[profile];
-    this.rig.scale.set(width, height, 1);
-    this.canvas.dataset.profile = profile;
-    this.render();
-  }
-
-  setColor(slot, hex) {
-    for (const material of this.materials[slot]) {
-      material.color.set(hex);
-      material.opacity = 1;
-    }
-    this.canvas.dataset[slot] = hex;
-    this.render();
-  }
-
-  setLighting(mode) {
-    const preset = lighting[mode];
-    this.keyLight.color.setHex(preset.key);
-    this.keyLight.intensity = preset.strength;
-    this.hemisphere.color.setHex(preset.sky);
-    this.canvas.dataset.lighting = mode;
-    this.render();
-  }
-
-  setHair(style) {
-    if (!this.curledHair) return;
-    this.curledHair.visible = style === 'curled';
-    this.canvas.dataset.hair = style;
-    this.render();
-  }
-
-  clearColor(slot) {
-    for (const material of this.materials[slot]) material.opacity = 0;
-    delete this.canvas.dataset[slot];
-    this.render();
-  }
-
-  portrait() {
-    if (!this.model) return fallback;
-    const angle = this.angle;
-    this.rig.rotation.y = -.17;
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(720, 720, false);
-    this.setFraming(1, true);
-    this.renderer.render(this.scene, this.camera);
-    const image = this.canvas.toDataURL('image/png');
-    this.rig.rotation.y = angle;
-    this.renderer.setPixelRatio(this.dpr);
-    this.resize();
-    return image;
-  }
-
-  installInput() {
-    let drag = null;
-    this.canvas.addEventListener('pointerdown', (event) => {
-      if (!this.rotatable || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      drag = { id: event.pointerId, start: event.clientX, angle: this.angle };
-      this.canvas.setPointerCapture(event.pointerId);
-    });
-    this.canvas.addEventListener('pointermove', (event) => {
-      if (drag?.id === event.pointerId) this.setYaw(drag.angle + (event.clientX - drag.start) * .009);
-    });
-    this.canvas.addEventListener('lostpointercapture', () => { drag = null; });
-    this.canvas.addEventListener('keydown', (event) => {
-      if (!this.rotatable || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-      event.preventDefault();
-      this.setYaw(this.angle + (event.key === 'ArrowRight' ? .18 : -.18));
-    });
-  }
-}
-
 const app = {
   screen: 'home',
   profile: 'round',
@@ -244,12 +38,12 @@ const app = {
   light: 'day',
   comparison: null,
   lidOpen: false,
-  canApply: false,
+  openCases: new Set(),
   makeup: { eyes: null, lips: null, blush: null },
   portrait: fallback,
 };
 const viewSlots = { home: byId('home-model'), studio: byId('studio-model') };
-const steps = { home: 1, studio: 2, finish: 3 };
+const screens = ['home', 'studio', 'finish'];
 const toolButtons = [...document.querySelectorAll('[data-category]')];
 const swatches = Object.fromEntries(Object.keys(products).map((kind) => [kind, byId(kind + '-swatches')]));
 const packageToggle = byId('package-toggle');
@@ -264,7 +58,7 @@ const part3 = {
   cabinet: null,
   looks: [],
   benefits: null,
-  recommendation: null,
+  scene: 'daily',
   occasion: null,
   offline: false,
   saving: false,
@@ -302,6 +96,8 @@ function isShadeLocked(shadeId) {
 }
 
 function setSaveStatus(message, isError = false) {
+  clearTimeout(setSaveStatus.timer);
+  if (message) setSaveStatus.timer = setTimeout(() => setSaveStatus(''), isError ? 5500 : 2500);
   const element = byId('save-status');
   if (!element) return;
   element.textContent = message;
@@ -367,8 +163,43 @@ function renderMemberBar() {
     status.textContent = `${member.name} · 正在读取柜台…`;
     return;
   }
+  const letter = member.id.slice(-1).toUpperCase();
+  byId('initial').textContent = letter;
+  byId('account-name').textContent = part3.offline ? '离线预览' : '会员 ' + letter;
+  for (const button of byId('member-tools').querySelectorAll('button')) button.disabled = part3.offline;
   const unlocked = part3.cabinet.shades.filter((shade) => !shade.locked);
   status.textContent = `${member.name} · ${unlocked.length ? `已解锁 ${unlocked.length} 个色号` : '空柜'}`;
+}
+
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  return svg;
+}
+
+function makeSwatches() {
+  for (const [key, shade] of Object.entries(shades)) {
+    const button = document.createElement('button');
+    button.dataset.shade = key;
+    button.className = 'shade-option';
+    const label = document.createElement('span');
+    label.className = 'text';
+    label.textContent = shade.label;
+    if (shadeNames[key]) {
+      const tone = document.createElement('small');
+      tone.textContent = shadeNames[key];
+      label.append(tone);
+    }
+    const dot = shadeDot(shade.color);
+    dot.append(icon('lock'));
+    button.append(dot, label);
+    button.disabled = true;
+    button.addEventListener('click', () => changeShade(key));
+    swatches[shade.product].append(button);
+  }
 }
 
 function renderSwatches() {
@@ -397,7 +228,7 @@ function renderPackageAvailability() {
   const status = byId('product-availability');
   const locked = (part3.cabinet?.shades || []).filter((info) =>
     info.locked && shades[info.shadeId]?.product === app.product);
-  status.hidden = !app.canApply || !locked.length;
+  status.hidden = !locked.length;
   const allLocked = locked.length &&
     locked.length === part3.cabinet.shades.filter((info) => shades[info.shadeId]?.product === app.product).length;
   status.textContent = allLocked && locked.every((info) => info.hint === locked[0].hint)
@@ -405,74 +236,104 @@ function renderPackageAvailability() {
     : locked.map((info) => `${info.label} · ${info.hint}`).join('；');
 }
 
-function syncMakeupUI() {
-  renderShadeList(byId('applied-shades'));
-  byId('applied-empty').hidden = Boolean(chosenShades().length || app.hair !== 'original');
-  for (const button of document.querySelectorAll('[data-shade]')) {
-    const key = button.dataset.shade;
-    const shade = shades[key];
-    button.setAttribute('aria-pressed', String(Boolean(shade) && app.makeup[shade.slot] === key));
-  }
-}
+const undoStack = [];
+const redoStack = [];
 
-function applyShadeKey(slot, shadeId) {
-  if (!shadeId) return false;
-  const shade = shades[shadeId];
-  if (!shade || shade.slot !== slot) return false;
-  if (isShadeLocked(shadeId)) {
-    const info = shadeInfo(shadeId);
-    setSaveStatus(`“${shade.label}”未解锁：${info?.hint || '请先购买'}`, true);
-    return false;
-  }
-  app.makeup[slot] = shadeId;
-  doll?.setColor(slot, shade.color);
-  if (slot === 'lips') productView?.setLipColor(shade.color);
-  syncMakeupUI();
-  return true;
-}
-
-function applyLookState({ profileId, hairStyleId, ...look }, { saved = false } = {}) {
-  if (profileId) {
-    app.profile = profileId;
-    for (const button of document.querySelectorAll('[data-profile]')) {
-      if (button.tagName === 'BUTTON') button.setAttribute('aria-pressed', String(button.dataset.profile === profileId));
-    }
-    doll?.setProfile(profileId);
-  }
-  if (hairStyleId) setHairStyle(hairStyleId);
-  for (const [slot, field] of Object.entries(slotFields)) {
-    if (look[field] === undefined) continue;
-    const shade = shades[look[field]];
-    if (saved && shade?.slot === slot) {
-      app.makeup[slot] = look[field];
-      doll?.setColor(slot, shade.color);
-      if (slot === 'lips') productView?.setLipColor(shade.color);
-    } else if (!applyShadeKey(slot, look[field])) {
-      app.makeup[slot] = null;
-      doll?.clearColor(slot);
-    }
-  }
-  syncMakeupUI();
-}
-
-function setHairStyle(style) {
-  app.hair = hairLabels[style] ? style : 'original';
-  for (const button of document.querySelectorAll('[data-hairstyle]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.hairstyle === app.hair));
-  }
-  doll?.setHair(app.hair);
-  syncMakeupUI();
+function currentLook() {
+  return {
+    profileId: app.profile, hairStyleId: app.hair, occasion: part3.occasion,
+    eyesShadeId: app.makeup.eyes, lipsShadeId: app.makeup.lips, blushShadeId: app.makeup.blush,
+  };
 }
 
 function currentSignature() {
-  return JSON.stringify({
-    profile: app.profile,
-    eyes: app.makeup.eyes,
-    lips: app.makeup.lips,
-    blush: app.makeup.blush,
-    hair: app.hair,
-    occasion: part3.occasion,
-  });
+  return JSON.stringify(currentLook());
+}
+
+function syncMakeupUI() {
+  const applied = byId('applied-shades');
+  applied.replaceChildren();
+  for (const key of Object.values(app.makeup)) {
+    const shade = shades[key];
+    const dot = shadeDot(shade?.color ?? 'transparent');
+    if (shade) dot.title = shade.series + ' · ' + shade.label;
+    else dot.classList.add('empty');
+    applied.append(dot);
+  }
+  if (app.hair === 'curled') applied.append(icon('curl'));
+  const names = chosenShades().map(shade => shade.label);
+  if (app.hair === 'curled') names.push(hairLabels.curled);
+  byId('look-details').setAttribute('aria-label', '当前妆容，' + (names.join('、') || '素颜'));
+  for (const button of document.querySelectorAll('[data-shade]')) {
+    const key = button.dataset.shade;
+    button.setAttribute('aria-pressed', String(app.makeup[shades[key].slot] === key));
+  }
+  for (const button of document.querySelectorAll('button[data-hairstyle]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.hairstyle === app.hair));
+  }
+  for (const button of document.querySelectorAll('button[data-profile]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.profile === app.profile));
+  }
+  byId('undo').disabled = !undoStack.length;
+  byId('redo').disabled = !redoStack.length;
+}
+
+// Apply a whole look atomically so a multi-shade suggestion takes just one Undo.
+function applyLookState(patch, { saved = false, remember = true } = {}) {
+  const previous = currentLook();
+  const next = { ...previous, ...patch };
+  for (const [slot, field] of Object.entries(slotFields)) {
+    const key = next[field];
+    if (!key || key === previous[field]) continue;
+    if (shades[key]?.slot !== slot || (!saved && isShadeLocked(key))) {
+      setSaveStatus(shadeInfo(key)?.hint || '该色号暂不可用', true);
+      return false;
+    }
+  }
+  if (remember && Object.keys(previous).some(key => previous[key] !== next[key])) {
+    undoStack.push(previous);
+    if (undoStack.length > 64) undoStack.shift();
+    redoStack.length = 0;
+  }
+  app.profile = next.profileId;
+  app.hair = next.hairStyleId;
+  part3.occasion = next.occasion;
+  if (previous.profileId !== next.profileId) doll?.setProfile(app.profile);
+  if (previous.hairStyleId !== next.hairStyleId) doll?.setHair(app.hair);
+  for (const [slot, field] of Object.entries(slotFields)) {
+    if (previous[field] === next[field]) continue;
+    const key = next[field];
+    app.makeup[slot] = key;
+    if (key) doll?.setColor(slot, shades[key].color);
+    else doll?.clearColor(slot);
+    if (slot === 'lips') productView?.setLipColor(shades[key]?.color || shades.lip701.color);
+  }
+  syncMakeupUI();
+  setSaveStatus('');
+  return true;
+}
+
+function travel(source, destination) {
+  if (!source.length || part3.saving) return;
+  const before = currentLook();
+  const proposal = source.pop();
+  if (applyLookState(proposal, { remember: false })) destination.push(before);
+  syncMakeupUI();
+}
+
+function clearTimeline() {
+  undoStack.length = redoStack.length = 0;
+  app.comparison = null;
+  byId('compare-look').querySelector('span').textContent = '设为对照';
+  byId('compare-look').classList.remove('ready');
+  syncMakeupUI();
+}
+
+function renderLayers() {
+  const list = byId('layer-list');
+  renderShadeList(list, true);
+  byId('applied-empty').hidden = Boolean(list.childElementCount);
+  byId('clear-look').hidden = !list.childElementCount;
 }
 
 function ensureClientSaveId() {
@@ -499,13 +360,7 @@ function lookDescription(look) {
 }
 
 function renderLooks() {
-  const panel = byId('history-panel');
-  if (!panel) return;
-  if (!part3.session || part3.offline) {
-    panel.hidden = true;
-    return;
-  }
-  panel.hidden = false;
+  if (!part3.session || part3.offline) return;
   const list = byId('history-list');
   const empty = byId('history-empty');
   list.replaceChildren();
@@ -513,7 +368,9 @@ function renderLooks() {
   for (const look of part3.looks) {
     const item = document.createElement('li');
     const label = document.createElement('span');
-    label.textContent = `${formatTime(look.createdAt)} · ${look.profileId === 'oval' ? '鹅蛋' : '柔圆'} · ${lookDescription(look)}`;
+    const title = document.createElement('strong');
+    title.textContent = (sceneNames[look.occasion] || '自由搭配') + ' · ' + formatTime(look.createdAt);
+    label.append(title, document.createTextNode(lookDescription(look)));
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'reopen';
@@ -534,16 +391,19 @@ function chipFor(shadeId, hex, text) {
 
 function comparisonSnapshot() {
   return {
-    image: doll.portrait(),
+    image: doll.portrait(), look: currentLook(), light: app.light,
     description: [...chosenShades().map((shade) => shade.label),
-      ...(app.hair === 'curled' ? [hairLabels.curled] : []), lighting[app.light].label].join(' · '),
+      ...(app.hair === 'curled' ? [hairLabels.curled] : []), lightLabels[app.light]].join(' · '),
   };
 }
 
 function recordComparison() {
   if (!doll?.model) return;
   app.comparison = comparisonSnapshot();
-  byId('compare-look').textContent = '查看对比';
+  byId('compare-look').querySelector('span').textContent = '查看对比';
+  byId('compare-look').classList.add('ready');
+  byId('compare-dialog').close();
+  setSaveStatus('已设为对照，换个颜色再来比较吧');
 }
 
 function openComparison() {
@@ -561,14 +421,8 @@ function openComparison() {
 }
 
 function renderBenefits() {
-  const panel = byId('benefits-panel');
   const data = part3.benefits;
-  if (!panel) return;
-  if (!data || part3.offline) {
-    panel.hidden = true;
-    return;
-  }
-  panel.hidden = false;
+  if (!data || part3.offline) return;
   byId('benefits-reason').textContent = data.reason;
   const terms = byId('benefits-terms');
   terms.replaceChildren();
@@ -601,50 +455,83 @@ function renderBenefits() {
   applyButton.onclick = () => {
     const eyes = data.preview.find((item) => item.slot === 'eyes')?.shadeId;
     const lips = data.preview.find((item) => item.slot === 'lips')?.shadeId;
-    applyLookState({ eyesShadeId: eyes, lipsShadeId: lips });
-    setSaveStatus('已应用生日配色，可继续调整或保存。');
+    showStudio();
+    if (applyLookState({ eyesShadeId: eyes, lipsShadeId: lips, occasion: null })) {
+      chooseCategory('eyes');
+      chooseProduct(shades[eyes].product);
+      if (!app.lidOpen) togglePackage();
+      setSaveStatus('已应用生日配色，可继续调整或保存。');
+    }
   };
 }
 
-function renderRecommendPanel() {
-  const panel = byId('recommend-panel');
-  if (!panel) return;
-  panel.hidden = !part3.session || part3.offline;
+let recommendationRequest = 0;
+
+function selectScene(scene) {
+  ++recommendationRequest;
+  part3.scene = scene;
+  for (const button of document.querySelectorAll('[data-scene]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.scene === scene));
+  }
+  byId('recommend-preview').replaceChildren();
+  byId('recommend-reason').textContent = '';
+  byId('apply-recommend').hidden = true;
+  byId('recommend-btn').disabled = false;
 }
 
 async function generateRecommendation() {
-  if (!part3.session) return;
-  const occasion = byId('occasion-select').value;
-  byId('recommend-reason').textContent = '正在生成…';
-  byId('recommend-preview').replaceChildren();
-  byId('apply-recommend').hidden = true;
+  if (!part3.session || part3.offline) return;
+  const occasion = part3.scene;
+  const request = ++recommendationRequest;
+  const reason = byId('recommend-reason');
+  const preview = byId('recommend-preview');
+  const applyButton = byId('apply-recommend');
+  reason.textContent = '正在读取可用色号…';
+  preview.replaceChildren();
+  applyButton.hidden = true;
+  byId('recommend-btn').disabled = true;
   try {
     const data = await api('/api/recommendations', {
       method: 'POST',
       body: JSON.stringify({ occasion }),
     });
-    part3.recommendation = data;
-    byId('recommend-reason').textContent = data.reason;
-    const picks = [data.eyesShadeId, data.lipsShadeId, data.blushShadeId].filter(Boolean);
-    for (const shadeId of picks) {
-      const shade = shades[shadeId];
-      const info = shadeInfo(shadeId);
-      byId('recommend-preview').append(
-        chipFor(shadeId, shade.color, `${shade.series} · ${shade.label}${info?.locked ? '（未解锁）' : ''}`),
-      );
+    if (request !== recommendationRequest) return;
+    reason.textContent = data.reason;
+    const patch = { occasion };
+    for (const field of Object.values(slotFields)) {
+      const id = data[field];
+      if (!id) continue;
+      patch[field] = id;
+      const shade = shades[id];
+      preview.append(chipFor(id, shade.color, shade.series + ' · ' + shade.label));
     }
-    const applyButton = byId('apply-recommend');
-    applyButton.hidden = !picks.length;
+    applyButton.hidden = !preview.childElementCount;
     applyButton.onclick = () => {
-      if (data.eyesShadeId) applyShadeKey('eyes', data.eyesShadeId);
-      if (data.lipsShadeId) applyShadeKey('lips', data.lipsShadeId);
-      if (data.blushShadeId) applyShadeKey('blush', data.blushShadeId);
-      part3.occasion = occasion;
-      setSaveStatus('已应用推荐搭配，手动上妆仍可继续。');
+      showStudio();
+      if (applyLookState(patch)) setSaveStatus('已应用' + sceneNames[occasion] + '搭配，可继续调整');
     };
   } catch (error) {
-    byId('recommend-reason').textContent = `生成失败：${error.message}`;
+    if (request === recommendationRequest) reason.textContent = error.message;
+  } finally {
+    if (request === recommendationRequest) byId('recommend-btn').disabled = false;
   }
+}
+
+function showStudio() {
+  drawer.close();
+  if (app.screen !== 'studio') goTo('studio');
+}
+
+function openPanel(name) {
+  if (part3.saving || part3.switching) return;
+  const panel = byId(name + '-panel');
+  for (const section of drawer.querySelectorAll('section')) section.hidden = section !== panel;
+  if (name === 'recommend') selectScene(sceneNames[part3.occasion] ? part3.occasion : part3.scene);
+  if (name === 'layers') renderLayers();
+  if (name === 'account') byId('account-status').textContent = '';
+  drawer.setAttribute('aria-label', panel.querySelector('h2').textContent);
+  drawer.showModal();
+  drawer.scrollTop = 0;
 }
 
 async function loadLooks() {
@@ -653,7 +540,9 @@ async function loadLooks() {
     return;
   }
   try {
+    const session = part3.session;
     const data = await api('/api/looks');
+    if (session !== part3.session) return;
     part3.looks = data.looks || [];
   } catch (error) {
     part3.looks = [];
@@ -692,6 +581,7 @@ async function saveCurrentLook() {
     return;
   }
   part3.saving = true;
+  document.querySelector('.header').inert = true;
   const button = byId('save-look');
   button.disabled = true;
   byId('studio-controls').inert = true;
@@ -729,6 +619,7 @@ async function saveCurrentLook() {
     }
   } finally {
     part3.saving = false;
+    document.querySelector('.header').inert = false;
     byId('studio-controls').inert = false;
     button.disabled = false;
   }
@@ -741,75 +632,95 @@ async function reopenLook(lookId) {
   }
   try {
     const data = await api(`/api/looks/${encodeURIComponent(lookId)}`);
+    if (!drawer.open || byId('history-panel').hidden) return;
+    drawer.close();
     const look = data.look;
+    clearTimeline();
     applyLookState({
       profileId: look.profileId,
       eyesShadeId: look.eyesShadeId,
       lipsShadeId: look.lipsShadeId,
       blushShadeId: look.blushShadeId ?? null,
       hairStyleId: look.hairStyleId ?? 'original',
-    }, { saved: true });
+    }, { saved: true, remember: false });
     part3.occasion = look.occasion || null;
+    part3.draft = { signature: currentSignature(), clientSaveId: look.clientSaveId };
     finish();
     showSavedLook(look, `重开妆容 · 保存于 ${formatTime(look.createdAt)}`);
     setSaveStatus('');
   } catch (error) {
+    drawer.close();
     setSaveStatus(`重开失败：${error.message}`, true);
   }
 }
 
-async function switchMember(memberId) {
-  try {
-    await api('/api/demo-session', {
-      method: 'POST',
-      body: JSON.stringify({ memberId }),
-    });
-    storeMember(memberId);
-    window.location.reload();
-  } catch (error) {
-    setSaveStatus(`切换会员失败：${error.message}`, true);
-  }
+const emptyColors = { eyesShadeId: null, lipsShadeId: null, blushShadeId: null, hairStyleId: 'original' };
+
+function resetMember() {
+  ++fileAttempt;
+  ++recommendationRequest;
+  sampleURLs.forEach(url => URL.revokeObjectURL(url));
+  sampleURLs = [];
+  byId('sample-gallery').replaceChildren();
+  byId('sample-status').textContent = '可选 1–3 张，仅供本机对照';
+  byId('sample-status').classList.remove('error');
+  byId('result-img').src = app.portrait = fallback;
+  for (const id of ['compare-before', 'compare-after']) byId(id).removeAttribute('src');
+  part3.draft = { signature: '', clientSaveId: '' };
+  part3.currentLook = null;
+  part3.scene = 'daily';
+  applyLookState({ ...emptyColors, profileId: 'round', occasion: null }, { remember: false });
+  clearTimeline();
+  closeProduct();
+  app.category = 'eyes';
+  app.openCases.clear();
+  setLight('day');
+  resetView();
+  goTo('home');
 }
 
-async function initPart3() {
+async function switchMember(memberId, initial = false) {
+  if (part3.switching || part3.saving) return;
+  if (memberId === part3.session?.member.id) return drawer.close();
+  part3.switching = true;
+  document.querySelector('main').inert = true;
+  document.querySelector('.header').inert = true;
+  byId('account-status').textContent = '正在切换会员…';
   try {
+    if (location.protocol === 'file:') throw new Error('offline');
     const session = await api('/api/demo-session', {
-      method: 'POST',
-      body: JSON.stringify({ memberId: readStoredMember() }),
+      method: 'POST', body: JSON.stringify({ memberId }),
     });
-    part3.session = session;
-    storeMember(session.member.id);
     const [cabinet, benefits, looks] = await Promise.all([
-      api('/api/cabinet'),
-      api('/api/benefits'),
-      api('/api/looks'),
+      api('/api/cabinet'), api('/api/benefits'), api('/api/looks'),
     ]);
-    part3.cabinet = cabinet;
-    part3.benefits = benefits;
-    part3.looks = looks.looks || [];
-    renderMemberBar();
-    renderSwatches();
-    renderBenefits();
-    renderLooks();
-    renderRecommendPanel();
-  } catch (error) {
-    part3.offline = true;
-    part3.session = { member: { id: 'demo-a', name: '会员A（离线预览）' } };
-    part3.cabinet = fallbackCabinet();
-    renderMemberBar();
-    renderSwatches();
-    renderBenefits();
-    renderLooks();
-    renderRecommendPanel();
-    setSaveStatus('离线预览可下载妆容卡。');
+    Object.assign(part3, { session, cabinet, benefits, looks: looks.looks || [], offline: false });
+    storeMember(session.member.id);
+  } catch {
+    // Never keep another member's cabinet after the server cookie may have changed.
+    const cabinet = fallbackCabinet();
+    Object.assign(part3, { session: { member: cabinet.member }, cabinet, benefits: null, looks: [], offline: true });
+  } finally {
+    part3.switching = false;
+    document.querySelector('main').inert = false;
+    document.querySelector('.header').inert = false;
+    drawer.close();
   }
+  if (!initial) resetMember();
+  renderMemberBar();
+  renderSwatches();
+  renderBenefits();
+  renderLooks();
+  syncMakeupUI();
+  if (part3.offline) byId('save-look').textContent = '生成妆容卡';
 }
 
 function goTo(next) {
   const goingFrom = app.screen;
   app.screen = next;
-  for (const key of Object.keys(steps)) byId('screen-' + key).hidden = key !== next;
-  byId('step-counter').textContent = String(steps[next]).padStart(2, '0') + ' / 03';
+  for (const key of screens) byId('screen-' + key).hidden = key !== next;
+  previewBare(false);
+  setSaveStatus('');
   if (viewSlots[next] && doll) {
     doll.mount(viewSlots[next], next === 'studio');
     if (goingFrom === 'home' || next === 'home') doll.setYaw(next === 'home' ? -.16 : 0);
@@ -836,24 +747,22 @@ function chooseCategory(category) {
   chooseProduct(currentProduct?.category === category ? app.product : defaultProduct);
 }
 
-function showSwatches(visible) {
-  app.canApply = visible;
-  for (const [kind, group] of Object.entries(swatches)) group.hidden = !visible || kind !== app.product;
-  packageToggle.setAttribute('aria-expanded', String(visible));
+function reflectPackage() {
+  const product = products[app.product];
+  if (!product) return;
+  packageToggle.querySelector('span').textContent = app.lidOpen ? product.close : product.open;
+  packageToggle.setAttribute('aria-expanded', String(app.lidOpen));
+  for (const [kind, group] of Object.entries(swatches)) group.hidden = kind !== app.product;
   renderPackageAvailability();
 }
 
 function togglePackage() {
-  const product = products[app.product];
-  if (!product) return;
+  if (!app.product) return;
   app.lidOpen = !app.lidOpen;
-  packageToggle.textContent = app.lidOpen ? product.close : product.open;
-  if (!app.lidOpen) showSwatches(false);
-  if (productView) {
-    productView.animate(app.lidOpen, () => showSwatches(app.lidOpen));
-  } else {
-    showSwatches(app.lidOpen);
-  }
+  if (app.lidOpen) app.openCases.add(app.product);
+  else app.openCases.delete(app.product);
+  reflectPackage();
+  productView?.animate(app.lidOpen);
 }
 
 async function loadProducts() {
@@ -886,22 +795,23 @@ function closeProduct() {
   app.lidOpen = false;
   byId('product-sheet').hidden = true;
   productView?.hide();
-  showSwatches(false);
 }
 
 function chooseProduct(kind) {
   if (app.product === kind) return;
   app.product = kind;
-  app.lidOpen = false;
-  byId('product-title').textContent = products[kind].title;
-  packageToggle.textContent = products[kind].open;
-  packageToggle.setAttribute('aria-controls', swatches[kind].id);
+  app.lidOpen = app.openCases.has(kind);
+  const product = products[kind];
+  byId('product-title').textContent = product.title;
   byId('product-sheet').hidden = false;
-  for (const button of document.querySelectorAll('[data-product]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.product === kind));
+  const next = kind === 'eyes' ? 'softEyes' : 'eyes';
+  byId('product-index').textContent = kind === 'eyes' ? '1 / 2' : '2 / 2';
+  for (const button of byId('product-options').querySelectorAll('button')) {
+    button.title = '切换到' + products[next].title;
+    button.setAttribute('aria-label', button.title);
   }
-  showSwatches(false);
-  if (productView) productView.show(kind, false);
+  reflectPackage();
+  if (productView) productView.show(kind, app.lidOpen);
   else loadingProducts ??= loadProducts();
 }
 
@@ -915,32 +825,40 @@ function shadeDot(hex) {
 
 function changeShade(key) {
   const shade = shades[key];
-  if (shade?.product === app.product && app.canApply && applyShadeKey(shade.slot, key)) {
-    setSaveStatus('');
-  }
+  if (shade?.product !== app.product) return;
+  if (!app.lidOpen) togglePackage();
+  applyLookState({ [slotFields[shade.slot]]: key });
 }
 
 function chosenShades() {
   return Object.values(app.makeup).filter(Boolean).map((key) => shades[key]);
 }
 
-function renderShadeList(list) {
+function renderShadeList(list, editable = false) {
   list.replaceChildren();
-  for (const shade of chosenShades()) {
+  function add(slot, label, decoration) {
     const row = document.createElement('li');
-    row.append(shadeDot(shade.color), document.createTextNode(shade.series + ' · ' + shade.label));
+    row.append(decoration, document.createTextNode(label));
+    if (editable) {
+      const remove = document.createElement('button');
+      remove.dataset.remove = slot;
+      remove.textContent = '移除';
+      remove.setAttribute('aria-label', '移除' + label);
+      remove.addEventListener('click', () => {
+        applyLookState(slot === 'hair' ? { hairStyleId: 'original' } : { [slotFields[slot]]: null });
+        drawer.close();
+      });
+      row.append(remove);
+    }
     list.append(row);
   }
-  if (app.hair !== 'original') {
-    const row = document.createElement('li');
-    row.textContent = '发型 · ' + hairLabels[app.hair];
-    list.append(row);
-  }
+  for (const shade of chosenShades()) add(shade.slot, shade.series + ' · ' + shade.label, shadeDot(shade.color));
+  if (app.hair !== 'original') add('hair', '发型 · ' + hairLabels[app.hair], icon('curl'));
 }
 
 function showSavedLook(look, message) {
   const status = byId('finish-save-info');
-  status.textContent = message;
+  status.textContent = [message, sceneNames[look.occasion]].filter(Boolean).join(' · ');
   status.dataset.lookId = look.lookId;
   const families = [...new Set((look.snapshot?.shades || []).map((shade) => shade.colorFamily).filter(Boolean))];
   const labels = byId('result-preferences');
@@ -982,19 +900,19 @@ async function saveImage() {
     const hairRow = app.hair !== 'original';
     canvas.height = 980 + Math.max(0, options.length + Number(hairRow) - 2) * 46;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#eeebe5';
+    ctx.fillStyle = '#f0ded8';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     drawRounded(ctx, 36, 36, 748, canvas.height - 72, 16, '#fbfaf7');
     ctx.font = 'bold 51px Songti SC, serif';
-    ctx.fillStyle = '#34241f';
+    ctx.fillStyle = '#621025';
     ctx.fillText('今天的妆容', 72, 108);
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(72, 139, 676, 590, 22);
     ctx.clip();
     const gradient = ctx.createLinearGradient(72, 150, 690, 735);
-    gradient.addColorStop(0, '#f1ece4');
-    gradient.addColorStop(1, '#e6ddd1');
+    gradient.addColorStop(0, '#fff8f6');
+    gradient.addColorStop(1, '#f2d6d0');
     ctx.fillStyle = gradient;
     ctx.fillRect(72, 139, 676, 590);
     const scale = Math.min(620 / image.width, 596 / image.height);
@@ -1015,7 +933,7 @@ async function saveImage() {
     else if (!options.length) ctx.fillText('这次没有使用彩妆。', 80, 831);
     ctx.font = '17px PingFang SC, sans-serif';
     ctx.fillStyle = '#805f50';
-    ctx.fillText('完美日记 · 妆容工作台', 78, canvas.height - 59);
+    ctx.fillText('PERFECT DIARY   /   妆容日记', 78, canvas.height - 59);
     const png = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!png) throw new Error('PNG could not be created.');
     const url = URL.createObjectURL(png);
@@ -1076,48 +994,116 @@ byId('sample-input').addEventListener('change', async (event) => {
   }
 });
 
-document.querySelectorAll('[data-profile]').forEach((button) => {
-  button.addEventListener('click', () => {
-    app.profile = button.dataset.profile;
-    for (const choice of document.querySelectorAll('[data-profile]')) {
-      if (choice.tagName === 'BUTTON') choice.setAttribute('aria-pressed', String(choice === button));
-    }
-    doll?.setProfile(app.profile);
-  });
+function setLight(mode) {
+  app.light = mode;
+  for (const button of document.querySelectorAll('[data-light]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.light === mode));
+  }
+  byId('studio-stage').dataset.lighting = mode;
+  doll?.setLighting(mode);
+}
+
+function zoom(close) {
+  byId('zoom-in').disabled = close;
+  byId('zoom-out').disabled = !close;
+  doll?.setZoom(close);
+}
+
+function resetView() {
+  byId('zoom-in').disabled = false;
+  byId('zoom-out').disabled = true;
+  doll?.resetView();
+}
+
+const bare = byId('bare');
+function previewBare(pressed) {
+  bare.setAttribute('aria-pressed', String(pressed));
+  doll?.setBare(pressed);
+}
+
+bare.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  bare.setPointerCapture(event.pointerId);
+  previewBare(true);
 });
-byId('go-studio').addEventListener('click', () => goTo('studio'));
-byId('reset-view').addEventListener('click', () => doll?.setYaw(0));
-const lightButtons = [...document.querySelectorAll('[data-light]')];
-for (const button of lightButtons) {
-  button.addEventListener('click', () => {
-    app.light = button.dataset.light;
-    for (const item of lightButtons) item.setAttribute('aria-pressed', String(item === button));
-    doll?.setLighting(app.light);
+for (const type of ['pointerup', 'lostpointercapture', 'pointercancel', 'blur']) {
+  bare.addEventListener(type, () => previewBare(false));
+}
+for (const type of ['keydown', 'keyup']) {
+  bare.addEventListener(type, event => {
+    if (![' ', 'Enter'].includes(event.key)) return;
+    event.preventDefault();
+    previewBare(type === 'keydown');
+  });
+}
+window.addEventListener('blur', () => previewBare(false));
+document.addEventListener('visibilitychange', () => previewBare(false));
+
+for (const button of document.querySelectorAll('button[data-profile]')) {
+  button.addEventListener('click', () => applyLookState({ profileId: button.dataset.profile }));
+}
+byId('go-home').addEventListener('click', () => goTo('home'));
+byId('go-studio').addEventListener('click', showStudio);
+byId('reset-view').addEventListener('click', resetView);
+byId('zoom-in').addEventListener('click', () => zoom(true));
+byId('zoom-out').addEventListener('click', () => zoom(false));
+for (const button of document.querySelectorAll('button[data-light]')) {
+  button.addEventListener('click', () => setLight(button.dataset.light));
+}
+for (const button of document.querySelectorAll('[data-panel]')) {
+  button.addEventListener('click', () => openPanel(button.dataset.panel));
+}
+for (const button of document.querySelectorAll('[data-dismiss]')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.addEventListener('click', event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
   });
 }
 byId('compare-look').addEventListener('click', openComparison);
 byId('replace-comparison').addEventListener('click', recordComparison);
+byId('restore-comparison').addEventListener('click', () => {
+  byId('compare-dialog').close();
+  const previous = app.comparison;
+  const current = comparisonSnapshot();
+  if (applyLookState(previous.look)) {
+    setLight(previous.light);
+    app.comparison = current;
+    setSaveStatus('已换回对照，另一套妆容仍可查看');
+  }
+});
+byId('clear-look').addEventListener('click', () => {
+  applyLookState({ ...emptyColors, occasion: null });
+  drawer.close();
+});
+byId('undo').addEventListener('click', () => travel(undoStack, redoStack));
+byId('redo').addEventListener('click', () => travel(redoStack, undoStack));
 for (const button of toolButtons) {
   button.addEventListener('click', () => chooseCategory(button.dataset.category));
 }
-for (const button of document.querySelectorAll('[data-product]')) {
-  button.addEventListener('click', () => chooseProduct(button.dataset.product));
+for (const button of byId('product-options').querySelectorAll('button')) {
+  button.addEventListener('click', () => chooseProduct(app.product === 'eyes' ? 'softEyes' : 'eyes'));
 }
 for (const button of document.querySelectorAll('[data-hairstyle]')) {
-  button.addEventListener('click', () => {
-    setHairStyle(button.dataset.hairstyle);
-    setSaveStatus('');
-  });
+  button.addEventListener('click', () => applyLookState({ hairStyleId: button.dataset.hairstyle }));
+}
+for (const button of document.querySelectorAll('[data-scene]')) {
+  button.addEventListener('click', () => selectScene(button.dataset.scene));
 }
 packageToggle.addEventListener('click', togglePackage);
-document.querySelectorAll('[data-shade]').forEach((button) => {
-  button.style.setProperty('--shade', shades[button.dataset.shade].color);
-  button.addEventListener('click', () => changeShade(button.dataset.shade));
-});
 document.addEventListener('keydown', (event) => {
+  if (app.screen !== 'studio' || document.querySelector('dialog[open]') || part3.saving) return;
   if (event.key === 'Escape' && app.lidOpen) {
     togglePackage();
     packageToggle.focus();
+  }
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
+    event.preventDefault();
+    byId(event.shiftKey ? 'redo' : 'undo').click();
   }
 });
 byId('save-look').addEventListener('click', saveCurrentLook);
@@ -1144,6 +1130,7 @@ async function openDoll() {
   } catch (error) {
     doll?.canvas.remove();
     doll = null;
+    for (const id of ['compare-look','bare','zoom-in','zoom-out','reset-view']) byId(id).disabled = true;
     byId('model-notice').textContent = '当前浏览器显示娃娃的静态预览。可继续预览选色流程。';
     byId('model-notice').hidden = false;
     document.documentElement.dataset.render = 'static';
@@ -1155,4 +1142,5 @@ async function openDoll() {
 }
 
 openDoll();
-initPart3();
+makeSwatches();
+switchMember(readStoredMember(), true);
